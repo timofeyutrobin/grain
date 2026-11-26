@@ -1,15 +1,15 @@
-import {
-    createFullScreenQuad,
-    createProgram,
-    createShader,
-} from '@/lib/rendering/common';
-import { GrainRenderParameters } from '@/lib/rendering/grainRenderer/GrainRenderer';
 import graphFragmentShader from '@/lib/rendering/graphRenderer/graph.frag';
 import graphVertexShader from '@/lib/rendering/graphRenderer/graph.vert';
 import {
     averageGraphColor,
     getColorForLayer,
 } from '@/lib/rendering/graphRenderer/graphColors';
+import { GrainRenderParameters } from '@/lib/rendering/main/types';
+import {
+    createFullScreenQuad,
+    createProgram,
+    createShader,
+} from '@/lib/rendering/renderingUtils';
 
 export type GraphRenderParameters = GrainRenderParameters & {
     avgContrast: number;

@@ -1,12 +1,12 @@
-import colorFragmentShader from '@/lib/rendering/colorRenderer/color.frag';
-import colorVertexShader from '@/lib/rendering/colorRenderer/color.vert';
-import { createLutTexture } from '@/lib/rendering/colorRenderer/lut';
+import colorFragmentShader from '@/lib/rendering/main/colorRenderer/color.frag';
+import colorVertexShader from '@/lib/rendering/main/colorRenderer/color.vert';
+import { createLutTexture } from '@/lib/rendering/main/colorRenderer/lut';
+import { ColorRenderParameters } from '@/lib/rendering/main/types';
 import {
     createProgram,
     createShader,
     createTexture,
-} from '@/lib/rendering/common';
-import { ColorRenderParameters } from '@/lib/rendering/types';
+} from '@/lib/rendering/renderingUtils';
 
 export class ColorRenderer {
     private program: WebGLProgram;
@@ -69,11 +69,11 @@ export class ColorRenderer {
 
         this.gl.activeTexture(this.gl.TEXTURE1);
         const lutTexture = createLutTexture(this.gl, lut);
+        this.gl.bindTexture(this.gl.TEXTURE_2D, lutTexture);
 
         this.gl.activeTexture(this.gl.TEXTURE0);
         const imageTexture = createTexture(this.gl, image);
-
-        this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+        this.gl.bindTexture(this.gl.TEXTURE_2D, imageTexture);
 
         this.gl.uniform1f(
             this.temperatureUniformLocation,

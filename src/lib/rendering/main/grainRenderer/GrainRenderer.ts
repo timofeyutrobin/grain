@@ -1,15 +1,14 @@
 import { Color } from '@/lib/common';
+import grainFragmentShader from '@/lib/rendering/main/grainRenderer/grain.frag';
+import grainVertexShader from '@/lib/rendering/main/grainRenderer/grain.vert';
+import { GrainRenderParameters, Layer } from '@/lib/rendering/main/types';
 import {
     createProgram,
     createShader,
     createTexture,
-} from '@/lib/rendering/common';
-import grainFragmentShader from '@/lib/rendering/grainRenderer/grain.frag';
-import grainVertexShader from '@/lib/rendering/grainRenderer/grain.vert';
-import { GrainRenderParameters, Layer } from '@/lib/rendering/types';
+} from '@/lib/rendering/renderingUtils';
 
-type Seed = number[][];
-
+export type Seed = number[][];
 enum Channel {
     grayscale = -1,
     r,
@@ -18,6 +17,7 @@ enum Channel {
 }
 
 const defaultGrayscaleValue: Color = { r: 220, g: 220, b: 220 };
+
 const GPU_IDLE_DELAY_MS = 4;
 
 export class GrainRendererError extends Error {}
@@ -44,6 +44,18 @@ export class GrainRenderer {
     private channelUniformLocation: WebGLUniformLocation | null;
     private blurRadiusUniformLocation: WebGLUniformLocation | null;
     private saturationUniformLocation: WebGLUniformLocation | null;
+
+    static getSeed(params: GrainRenderParameters): Seed {
+        const seed = [];
+        for (const layer of params.layers) {
+            const iterations = [];
+            for (let i = 0; i < layer.spawnRate; i++) {
+                iterations.push(Math.floor(Math.random() * 1000));
+            }
+            seed.push(iterations);
+        }
+        return seed;
+    }
 
     constructor(private canvas: OffscreenCanvas) {
         const gl = canvas.getContext('webgl2');
@@ -108,15 +120,14 @@ export class GrainRenderer {
     async render(
         image: OffscreenCanvas | ImageBitmap,
         params: GrainRenderParameters,
+        seed: Seed,
     ): Promise<void> {
         this.gl.useProgram(this.program);
         this.gl.uniform1i(this.imageTextureUniformLocation, 0);
-        const seed = this.getSeed(params);
 
         const imageTexture = createTexture(this.gl, image);
         this.gl.activeTexture(this.gl.TEXTURE0);
         this.gl.bindTexture(this.gl.TEXTURE_2D, imageTexture);
-        this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT);
 
         this.gl.uniform2f(
@@ -159,18 +170,6 @@ export class GrainRenderer {
         }
 
         this.gl.deleteTexture(imageTexture);
-    }
-
-    private getSeed(params: GrainRenderParameters): Seed {
-        const seed = [];
-        for (const layer of params.layers) {
-            const iterations = [];
-            for (let i = 0; i < layer.spawnRate; i++) {
-                iterations.push(Math.floor(Math.random() * 1000));
-            }
-            seed.push(iterations);
-        }
-        return seed;
     }
 
     private async renderLayers(
@@ -243,7 +242,7 @@ export class GrainRenderer {
                     return;
                 }
 
-                setTimeout(poll, 1);
+                setTimeout(poll, 0);
             };
 
             poll();

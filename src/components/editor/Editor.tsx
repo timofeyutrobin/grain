@@ -15,8 +15,8 @@ import { isError, PREVIEW_SIZE } from '@/lib/common';
 import welcomeIntroStateAtom, {
     WelcomeIntroState,
 } from '@/lib/intro/storage/welcomeIntroStateAtom';
-import { RenderWorkerResponse } from '@/lib/rendering/rendererWorker';
-import { useRenderWorker } from '@/lib/rendering/useRenderWorker';
+import { RenderWorkerResponse } from '@/lib/rendering/main/rendererWorker';
+import { useRenderWorker } from '@/lib/rendering/main/useRenderWorker';
 import { useDB } from '@/lib/storage/useDB';
 import classNames from 'classnames';
 import { useAtomValue, useSetAtom } from 'jotai';

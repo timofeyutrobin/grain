@@ -8,7 +8,7 @@ import {
     getColorForLayer,
 } from '@/lib/rendering/graphRenderer/graphColors';
 import { GraphRenderParameters } from '@/lib/rendering/graphRenderer/GraphRenderer';
-import { Layer, RenderParameters } from '@/lib/rendering/types';
+import { Layer, RenderParameters } from '@/lib/rendering/main/types';
 import classNames from 'classnames';
 import Image from 'next/image';
 import React from 'react';

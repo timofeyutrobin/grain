@@ -1,6 +1,6 @@
 import { Color, RenderMode } from '@/lib/common';
 import { DEFAULT_LUT_NAME, lutNameToUrl } from '@/lib/lutService';
-import { RenderParameters } from '@/lib/rendering/types';
+import { RenderParameters } from '@/lib/rendering/main/types';
 import { DatabaseConnectionResult, useDB } from '@/lib/storage/useDB';
 import { use, useState } from 'react';
 
@@ -195,8 +195,8 @@ export function useSettings(): SettingsData {
     const initialSettings = use(getSettingsPromise(databaseConnectionResult));
     const [settingsParameters, setSettingsParameters] =
         useState<SettingsParameters>({
-            ...initialSettings,
             ...DEFAULT_SETTINGS,
+            ...initialSettings,
         });
     const update = (patch: Partial<SettingsParameters>) => {
         setSettingsParameters((current) => ({ ...current, ...patch }));

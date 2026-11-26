@@ -4,8 +4,6 @@ export type Channel = 'r' | 'g' | 'b' | 'grayscale';
 
 export type Color = { r: number; g: number; b: number };
 
-export type Setter<T> = (value: T) => void;
-
 export type PropsWithClassName<T = {}> = { className?: string } & T;
 
 export const PREVIEW_SIZE = 240;

@@ -1,7 +1,7 @@
 import { isError, PropsWithClassName } from '@/lib/common';
 import { getLut } from '@/lib/lutService';
-import { RenderPipeline } from '@/lib/rendering/RenderPipeline';
-import { RenderParameters } from '@/lib/rendering/types';
+import { RenderPipeline } from '@/lib/rendering/main/RenderPipeline';
+import { RenderParameters } from '@/lib/rendering/main/types';
 import { useDB } from '@/lib/storage/useDB';
 import classNames from 'classnames';
 import { useEffect, useRef, useState } from 'react';
