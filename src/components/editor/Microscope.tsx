@@ -27,6 +27,11 @@ interface MicroscopeProps {
     renderParameters: RenderParameters | null;
 }
 
+interface LutState {
+    url: string;
+    image: ImageBitmap;
+}
+
 export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
     className,
     width,
@@ -44,24 +49,35 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
     const isRendering = useRef<boolean>(false);
     const renderVersion = useRef(0);
     const [renderSignal, setRenderSignal] = useState(0);
-    const [lut, setLut] = useState<ImageBitmap | null>(null);
+    const [lut, setLut] = useState<LutState | null>(null);
+    const lutUrl = renderParameters?.color.lutUrl;
 
     useEffect(() => {
-        if (!renderParameters) {
+        if (!lutUrl) {
             return;
         }
 
-        getLut(
-            database.state === 'ready' ? database : null,
-            renderParameters.color.lutUrl,
-        )
-            .then((lutImage) => setLut(lutImage))
+        let cancelled = false;
+        getLut(database.state === 'ready' ? database : null, lutUrl)
+            .then((lutImage) => {
+                if (cancelled) {
+                    lutImage.close();
+                    return;
+                }
+                setLut({ url: lutUrl, image: lutImage });
+            })
             .catch((error) => console.error(error));
 
         return () => {
-            lut?.close();
+            cancelled = true;
         };
-    }, [renderParameters, database]);
+    }, [lutUrl, database]);
+
+    useEffect(() => {
+        return () => {
+            lut?.image.close();
+        };
+    }, [lut]);
 
     useEffect(() => {
         renderVersion.current += 1;
@@ -71,6 +87,7 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
         if (!image) {
             return;
         }
+        let cancelled = false;
         createImageBitmap(
             image,
             width / 2 - width / SCALE / 2,
@@ -81,14 +98,26 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
                 resizeWidth: width / 2,
                 resizeHeight: width / 2,
             },
-        ).then((image) => {
-            setScaledImage(image);
-        });
+        )
+            .then((newScaledImage) => {
+                if (cancelled) {
+                    newScaledImage.close();
+                    return;
+                }
+                setScaledImage(newScaledImage);
+            })
+            .catch((error) => console.error(error));
 
+        return () => {
+            cancelled = true;
+        };
+    }, [image]);
+
+    useEffect(() => {
         return () => {
             scaledImage?.close();
         };
-    }, [image]);
+    }, [scaledImage]);
 
     useEffect(() => {
         if (
@@ -98,7 +127,8 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
             !scaledImage ||
             isRendering.current ||
             !renderParameters ||
-            !lut
+            !lut ||
+            lut.url !== renderParameters.color.lutUrl
         ) {
             return;
         }
@@ -107,10 +137,14 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
 
         const previousRenderVersion = renderVersion.current;
 
-        const renderPromise = renderer.render(image, lut, renderParameters);
+        const renderPromise = renderer.render(
+            image,
+            lut.image,
+            renderParameters,
+        );
         const scaledRenderPromise = scaledRenderer.render(
             scaledImage,
-            lut,
+            lut.image,
             magnifyGrain(renderParameters),
         );
 
