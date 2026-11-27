@@ -1,7 +1,7 @@
 #version 300 es
 
 #define PI 3.14159265359
-#define GRAIN_SPREAD 3.0
+#define GRAIN_SPREAD 2.0
 
 precision highp float;
 precision highp int;
@@ -100,8 +100,8 @@ void main() {
   vec2 gridUV = vUV * gridSize;
   vec2 currentTile = floor(gridUV);
 
-  for(int x = -4; x <= 4; x++) {
-    for(int y = -4; y <= 4; y++) {
+  for(int x = -3; x <= 3; x++) {
+    for(int y = -3; y <= 3; y++) {
       vec2 tileOffset = vec2(float(x), float(y));
       vec2 targetTile = currentTile + tileOffset;
 
