@@ -32,8 +32,9 @@ export const WatchIntroButton: React.FC<
                 'hover:border-stone-400',
                 'transition-colors',
                 'cursor-pointer',
-                'disabled:text-stone-800',
-                'disabled:border-stone-800',
+                'disabled:text-stone-700',
+                'disabled:border-stone-700',
+                'disabled:cursor-not-allowed',
                 className,
             )}
             onClick={() =>

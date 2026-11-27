@@ -3,7 +3,14 @@ import { PropsWithClassName } from '@/lib/common';
 import classNames from 'classnames';
 import Image from 'next/image';
 
-export const Logo: React.FC<PropsWithClassName> = ({ className }) => {
+interface LogoProps {
+    introButtonDisabled?: boolean;
+}
+
+export const Logo: React.FC<PropsWithClassName<LogoProps>> = ({
+    className,
+    introButtonDisabled,
+}) => {
     return (
         <div
             className={classNames(
@@ -25,7 +32,10 @@ export const Logo: React.FC<PropsWithClassName> = ({ className }) => {
                     Beta
                 </i>
             </div>
-            <WatchIntroButton className="ml-4 shrink-0" />
+            <WatchIntroButton
+                disabled={introButtonDisabled}
+                className="ml-4 shrink-0"
+            />
         </div>
     );
 };

@@ -204,14 +204,14 @@ function Editor() {
 
     const isFileReady = !!fileName && !!imageSize;
     const isResultReady = !!downloadUrl && !loading;
-    const isFileInputDisabled = loading || fileLoading;
+    const isControlsDisabled = loading || fileLoading;
 
     const fileInputLabel = (
         <div className="flex gap-2">
             <ButtonLabel
                 className={classNames('w-full', {
                     'pointer-events-none bg-stone-500 border-stone-500 text-stone-400 cursor-not-allowed':
-                        isFileInputDisabled,
+                        isControlsDisabled,
                 })}
                 small
                 htmlFor={FILE_UPLOAD_INPUT_ID}
@@ -233,7 +233,7 @@ function Editor() {
                         setImageSize(null);
                         setPreviewImage(sampleImage);
                     }}
-                    disabled={isFileInputDisabled}
+                    disabled={isControlsDisabled}
                 >
                     &#x2715;
                 </Button>
@@ -273,7 +273,7 @@ function Editor() {
                 className="hidden"
                 type="file"
                 onChange={handleFileChange}
-                disabled={isFileInputDisabled}
+                disabled={isControlsDisabled}
             />
             <Toaster />
             <Background className="fixed top-0 left-0 w-full h-full bg-zinc-900 -z-10" />
@@ -289,7 +289,10 @@ function Editor() {
                 )}
             >
                 <header className="md:hidden m-auto px-4 pt-10">
-                    <Logo className="max-w-sm" />
+                    <Logo
+                        introButtonDisabled={isControlsDisabled}
+                        className="max-w-sm"
+                    />
                 </header>
                 <div className="relative w-full min-h-0 flex-1 flex flex-col p-6">
                     {isResultReady && (
@@ -368,7 +371,7 @@ function Editor() {
                 }
                 onDevelop={handleDevelop}
                 onClose={() => setControlPanelOpen(false)}
-                disabled={isFileInputDisabled || !isFileReady}
+                disabled={isControlsDisabled || !isFileReady}
                 downloadButton={downloadButton}
             />
             <PreviewPanel
