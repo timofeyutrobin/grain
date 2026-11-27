@@ -3,7 +3,7 @@ import { DatabaseWrapper } from '@/lib/storage/db';
 export const lutNameToUrl: Record<string, string> = JSON.parse(
     process.env.LUT_URLS ?? '{}',
 );
-export const DEFAULT_LUT_NAME = 'kodak_portra_400_+';
+export const DEFAULT_LUT_NAME = 'kodak_ektar_100';
 
 async function loadLutFromServer(url: string): Promise<Blob> {
     const res = await fetch(url);

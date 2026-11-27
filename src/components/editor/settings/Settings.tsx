@@ -98,12 +98,12 @@ export const Settings: React.FC<SettingsProps> = ({
                         <p className="mt-8 text-xs text-zinc-400">
                             LUT credit:{' '}
                             <a
-                                href="https://gmic.eu/color_presets/negative_new_sample_6.html"
+                                href="https://gmic.eu/color_presets/negative_color_sample_6.html"
                                 target="_blank"
                                 rel="noreferrer"
                                 className="underline hover:text-zinc-200"
                             >
-                                Films: Negative [New] by Pat David
+                                Films: Negative [Color] by Pat David
                             </a>
                         </p>
                     </SettingsGroup>
