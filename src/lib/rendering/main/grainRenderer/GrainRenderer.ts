@@ -122,54 +122,59 @@ export class GrainRenderer {
         params: GrainRenderParameters,
         seed: Seed,
     ): Promise<void> {
-        this.gl.useProgram(this.program);
-        this.gl.uniform1i(this.imageTextureUniformLocation, 0);
+        let imageTexture: WebGLTexture | null = null;
 
-        const imageTexture = createTexture(this.gl, image);
-        this.gl.activeTexture(this.gl.TEXTURE0);
-        this.gl.bindTexture(this.gl.TEXTURE_2D, imageTexture);
-        this.gl.clear(this.gl.COLOR_BUFFER_BIT);
+        try {
+            this.gl.useProgram(this.program);
+            this.gl.uniform1i(this.imageTextureUniformLocation, 0);
 
-        this.gl.uniform2f(
-            this.resolutionUniformLocation,
-            this.canvas.width,
-            this.canvas.height,
-        );
+            imageTexture = createTexture(this.gl, image);
+            this.gl.activeTexture(this.gl.TEXTURE0);
+            this.gl.bindTexture(this.gl.TEXTURE_2D, imageTexture);
 
-        this.gl.uniform1f(
-            this.saturationUniformLocation,
-            params.colorParameters?.saturation ?? 0,
-        );
+            this.gl.clear(this.gl.COLOR_BUFFER_BIT);
 
-        if (params.colorParameters) {
-            await this.renderLayers(
-                params.layers,
-                Channel.r,
-                params.colorParameters.dye.r,
-                seed,
+            this.gl.uniform2f(
+                this.resolutionUniformLocation,
+                this.canvas.width,
+                this.canvas.height,
             );
-            await this.renderLayers(
-                params.layers,
-                Channel.g,
-                params.colorParameters.dye.g,
-                seed,
+
+            this.gl.uniform1f(
+                this.saturationUniformLocation,
+                params.colorParameters?.saturation ?? 0,
             );
-            await this.renderLayers(
-                params.layers,
-                Channel.b,
-                params.colorParameters.dye.b,
-                seed,
-            );
-        } else {
-            await this.renderLayers(
-                params.layers,
-                Channel.grayscale,
-                defaultGrayscaleValue,
-                seed,
-            );
+
+            if (params.colorParameters) {
+                await this.renderLayers(
+                    params.layers,
+                    Channel.r,
+                    params.colorParameters.dye.r,
+                    seed,
+                );
+                await this.renderLayers(
+                    params.layers,
+                    Channel.g,
+                    params.colorParameters.dye.g,
+                    seed,
+                );
+                await this.renderLayers(
+                    params.layers,
+                    Channel.b,
+                    params.colorParameters.dye.b,
+                    seed,
+                );
+            } else {
+                await this.renderLayers(
+                    params.layers,
+                    Channel.grayscale,
+                    defaultGrayscaleValue,
+                    seed,
+                );
+            }
+        } finally {
+            imageTexture && this.gl.deleteTexture(imageTexture);
         }
-
-        this.gl.deleteTexture(imageTexture);
     }
 
     private async renderLayers(

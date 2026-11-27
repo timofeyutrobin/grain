@@ -63,28 +63,36 @@ export class ColorRenderer {
         lut: ImageBitmap,
         params: ColorRenderParameters,
     ): void {
-        this.gl.useProgram(this.program);
-        this.gl.uniform1i(this.imageTextureUniformLocation, 0);
-        this.gl.uniform1i(this.lutUniformLocation, 1);
+        let lutTexture: WebGLTexture | null = null;
+        let imageTexture: WebGLTexture | null = null;
 
-        this.gl.activeTexture(this.gl.TEXTURE1);
-        const lutTexture = createLutTexture(this.gl, lut);
-        this.gl.bindTexture(this.gl.TEXTURE_2D, lutTexture);
+        try {
+            this.gl.useProgram(this.program);
+            this.gl.uniform1i(this.imageTextureUniformLocation, 0);
+            this.gl.uniform1i(this.lutUniformLocation, 1);
 
-        this.gl.activeTexture(this.gl.TEXTURE0);
-        const imageTexture = createTexture(this.gl, image);
-        this.gl.bindTexture(this.gl.TEXTURE_2D, imageTexture);
+            lutTexture = createLutTexture(this.gl, lut);
+            this.gl.activeTexture(this.gl.TEXTURE1);
+            this.gl.bindTexture(this.gl.TEXTURE_3D, lutTexture);
 
-        this.gl.uniform1f(
-            this.temperatureUniformLocation,
-            params.temperature ?? 0,
-        );
-        this.gl.uniform1f(this.tintUniformLocation, params.tint ?? 0);
-        this.gl.uniform1f(this.lutFactorUniformLocation, params.lutFactor ?? 0);
+            imageTexture = createTexture(this.gl, image);
+            this.gl.activeTexture(this.gl.TEXTURE0);
+            this.gl.bindTexture(this.gl.TEXTURE_2D, imageTexture);
 
-        this.gl.drawArrays(this.gl.TRIANGLES, 0, 6);
+            this.gl.uniform1f(
+                this.temperatureUniformLocation,
+                params.temperature ?? 0,
+            );
+            this.gl.uniform1f(this.tintUniformLocation, params.tint ?? 0);
+            this.gl.uniform1f(
+                this.lutFactorUniformLocation,
+                params.lutFactor ?? 0,
+            );
 
-        this.gl.deleteTexture(imageTexture);
-        this.gl.deleteTexture(lutTexture);
+            this.gl.drawArrays(this.gl.TRIANGLES, 0, 6);
+        } finally {
+            imageTexture && this.gl.deleteTexture(imageTexture);
+            lutTexture && this.gl.deleteTexture(lutTexture);
+        }
     }
 }
