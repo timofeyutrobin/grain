@@ -24,9 +24,14 @@ export const Range: React.FC<PropsWithClassName<RangeProps>> = ({
     const progressWidthInPercent = ((value - min) / (max - min)) * 100;
     return (
         <div className={className}>
-            <label htmlFor={id} className="block mb-2 text-sm text-zinc-300">
-                {label}
-            </label>
+            {label && (
+                <label
+                    htmlFor={id}
+                    className="block mb-2 text-sm text-zinc-300"
+                >
+                    {label}
+                </label>
+            )}
             <div className="relative h-1">
                 <input
                     id={id}
