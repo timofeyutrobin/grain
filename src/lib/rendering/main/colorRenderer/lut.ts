@@ -1,3 +1,6 @@
+const LUT_SIZE = 512;
+let canvas: OffscreenCanvas | undefined;
+
 export function createLutTexture(
     gl: WebGL2RenderingContext,
     lut: ImageBitmap,
@@ -10,6 +13,8 @@ export function createLutTexture(
     const size = Math.round(Math.cbrt(pixelCount));
     const level = Math.sqrt(size);
     if (
+        lut.width !== LUT_SIZE ||
+        lut.height !== LUT_SIZE ||
         size ** 3 !== pixelCount ||
         !Number.isInteger(level) ||
         lut.width !== level ** 3
@@ -23,7 +28,10 @@ export function createLutTexture(
         );
     }
 
-    const canvas = new OffscreenCanvas(lut.width, lut.height);
+    if (!canvas) {
+        canvas = new OffscreenCanvas(LUT_SIZE, LUT_SIZE);
+    }
+
     const context = canvas.getContext('2d');
     if (!context) {
         throw new Error('2D canvas context is not available');
