@@ -174,7 +174,7 @@ function Editor() {
             }
 
             try {
-                originalFile && (await setFile(originalFile));
+                if (originalFile) await setFile(originalFile);
             } catch (error) {
                 setPreviewImage(sampleImage);
             }
