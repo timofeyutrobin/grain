@@ -111,36 +111,27 @@ function Editor() {
         };
     }, [renderWorker, database]);
 
-    const setFile = async (
-        file: File,
-        onCreateImageBitmapError: () => void,
-    ) => {
-        try {
-            const image = await createImageBitmap(file);
+    const setFile = async (file: File) => {
+        const image = await createImageBitmap(file);
 
-            const width = image.width;
-            const height = image.height;
+        const width = image.width;
+        const height = image.height;
 
-            const previewImageBitmap = await createImageBitmap(
-                file,
-                Math.max(width / 2 - PREVIEW_SIZE / 2, 0),
-                Math.max(height / 2 - PREVIEW_SIZE / 2, 0),
-                Math.min(PREVIEW_SIZE, width),
-                Math.min(PREVIEW_SIZE, height),
-                {
-                    resizeWidth: PREVIEW_SIZE,
-                    resizeHeight: PREVIEW_SIZE,
-                },
-            );
-            setPreviewImage(previewImageBitmap);
-            setFileName(file.name);
-            setImageSize([width, height]);
-            renderWorker.postMessage({ type: 'setImage', image }, [image]);
-        } catch (error) {
-            if (error instanceof Error && error.name === 'InvalidStateError') {
-                onCreateImageBitmapError();
-            }
-        }
+        const previewImageBitmap = await createImageBitmap(
+            file,
+            Math.max(width / 2 - PREVIEW_SIZE / 2, 0),
+            Math.max(height / 2 - PREVIEW_SIZE / 2, 0),
+            Math.min(PREVIEW_SIZE, width),
+            Math.min(PREVIEW_SIZE, height),
+            {
+                resizeWidth: PREVIEW_SIZE,
+                resizeHeight: PREVIEW_SIZE,
+            },
+        );
+        setPreviewImage(previewImageBitmap);
+        setFileName(file.name);
+        setImageSize([width, height]);
+        renderWorker.postMessage({ type: 'setImage', image }, [image]);
     };
 
     const handleFileChange: ChangeEventHandler<HTMLInputElement> = async (
@@ -156,9 +147,15 @@ function Editor() {
         }
 
         setFileLoading(true);
-        await setFile(file, () =>
-            addToast({ text: 'Тип изображения не поддерживается' }),
-        );
+        try {
+            await setFile(file);
+        } catch (error) {
+            if (error instanceof Error && error.name === 'InvalidStateError') {
+                addToast({ text: 'Тип изображения не поддерживается' });
+            } else {
+                addToast({ text: 'Не удалось загрузить изображение' });
+            }
+        }
 
         database?.persist('image', 'original', file);
         setFileLoading(false);
@@ -174,8 +171,12 @@ function Editor() {
             const originalFile = await database?.load('image', 'original');
             if (!originalFile) {
                 setPreviewImage(sampleImage);
-            } else {
-                await setFile(originalFile, () => setPreviewImage(sampleImage));
+            }
+
+            try {
+                originalFile && (await setFile(originalFile));
+            } catch (error) {
+                setPreviewImage(sampleImage);
             }
             setFileLoading(false);
 
