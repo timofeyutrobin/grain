@@ -18,8 +18,6 @@ enum Channel {
 
 const defaultGrayscaleValue: Color = { r: 220, g: 220, b: 220 };
 
-const GPU_IDLE_DELAY_MS = 4;
-
 export class GrainRendererError extends Error {}
 
 export class GrainRendererGPUSyncError extends GrainRendererError {
@@ -216,15 +214,15 @@ export class GrainRenderer {
                 this.gl.drawArrays(this.gl.TRIANGLES, 0, 6);
             }
             await this.waitForGpu();
-            await this.delay(GPU_IDLE_DELAY_MS);
         }
     }
 
     private async waitForGpu(): Promise<void> {
         const sync = this.gl.fenceSync(this.gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         if (!sync) {
-            await this.delay(0);
-            return;
+            throw new GrainRendererGPUSyncError(
+                'Failed to create GPU synchronization fence',
+            );
         }
 
         this.gl.flush();
@@ -247,14 +245,10 @@ export class GrainRenderer {
                     return;
                 }
 
-                setTimeout(poll, 0);
+                setTimeout(poll, 16);
             };
 
             poll();
         });
-    }
-
-    private delay(milliseconds: number): Promise<void> {
-        return new Promise((resolve) => setTimeout(resolve, milliseconds));
     }
 }
