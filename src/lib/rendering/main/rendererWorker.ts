@@ -54,7 +54,19 @@ export interface RendererWorker extends Omit<
 const ctx = self as unknown as RendererWorker;
 
 let renderer: RenderPipeline | null = null;
-let sourceImage: ImageBitmap | null = null;
+
+// Промежуточный OffscreenCanvas используется из-за того, что Chromium браузеры
+// игнорируют EXIF метаданные об ориентации изображения в методе createImageBitmap,
+// при использовании свойств sx, sy, sw, sh (кроп изображения).
+// Из-за этого разбиение изображения на тайлы внутри RenderPipeline может быть кривым.
+// https://issues.chromium.org/issues/40773069
+// Созданный нами OffscreenCanvas отрисовывает исходное изображение через OffscreenCanvasRenderingContext2D.drawImage(),
+// а затем передается как аргумент в RenderPipeline.render().
+// В таком случае RenderPipeline.renderTiles() выдает предсказуемый результат.
+const sourceCanvas: OffscreenCanvas = new OffscreenCanvas(0, 0);
+const sourceCanvasCtx: OffscreenCanvasRenderingContext2D | null =
+    sourceCanvas.getContext('2d');
+
 let database: DatabaseWrapper | null = null;
 
 ctx.addEventListener<RenderWorkerRequest>('message', async (event) => {
@@ -70,22 +82,31 @@ ctx.addEventListener<RenderWorkerRequest>('message', async (event) => {
             break;
         }
         case 'setImage': {
-            if (!renderer) {
+            if (!renderer || !sourceCanvasCtx) {
                 break;
             }
-            sourceImage?.close();
-            sourceImage = event.data.image;
+            const image = event.data.image;
+            sourceCanvas.width = image.width;
+            sourceCanvas.height = image.height;
+            sourceCanvasCtx.clearRect(
+                0,
+                0,
+                sourceCanvas.width,
+                sourceCanvas.height,
+            );
+            sourceCanvasCtx.drawImage(image, 0, 0);
+            image.close();
             break;
         }
         case 'render': {
-            if (!renderer || !sourceImage) {
+            if (!renderer || !sourceCanvas) {
                 break;
             }
             let imageBitmap: ImageBitmap | null = null;
             let lut: ImageBitmap | null = null;
             try {
                 lut = await getLut(database, event.data.params.color.lutUrl);
-                await renderer.render(sourceImage, lut, event.data.params);
+                await renderer.render(sourceCanvas, lut, event.data.params);
                 const blob = await renderer.getImageBlob();
                 imageBitmap = renderer.getImageBitmap();
                 postMessage(
