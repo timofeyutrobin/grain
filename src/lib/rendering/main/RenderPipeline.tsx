@@ -177,25 +177,30 @@ export class RenderPipeline {
         const tilesCountY = Math.ceil(
             (imageHeight / MAX_TILE_HEIGHT) * this.superSamplingScale,
         );
-        const tileWidth = Math.floor(imageWidth / tilesCountX);
-        const tileHeight = Math.floor(imageHeight / tilesCountY);
-
         for (let i = 0; i < tilesCountX; i++) {
             for (let j = 0; j < tilesCountY; j++) {
-                const offsetX = i * tileWidth;
-                const offsetY = j * tileHeight;
+                const tileLeft = Math.floor(imageWidth * (i / tilesCountX));
+                const tileRight = Math.floor(
+                    imageWidth * ((i + 1) / tilesCountX),
+                );
+                const tileTop = Math.floor(imageHeight * (j / tilesCountY));
+                const tileBottom = Math.floor(
+                    imageHeight * ((j + 1) / tilesCountY),
+                );
+                const tileWidth = tileRight - tileLeft;
+                const tileHeight = tileBottom - tileTop;
                 const overlapRight =
-                    offsetX + tileWidth + TEXTURE_OVERLAP > image.width
+                    tileRight + TEXTURE_OVERLAP > image.width
                         ? 0
                         : TEXTURE_OVERLAP;
                 const overlapLeft =
-                    offsetX - TEXTURE_OVERLAP < 0 ? 0 : TEXTURE_OVERLAP;
+                    tileLeft - TEXTURE_OVERLAP < 0 ? 0 : TEXTURE_OVERLAP;
                 const overlapBottom =
-                    offsetY + tileHeight + TEXTURE_OVERLAP > image.height
+                    tileBottom + TEXTURE_OVERLAP > image.height
                         ? 0
                         : TEXTURE_OVERLAP;
                 const overlapTop =
-                    offsetY - TEXTURE_OVERLAP < 0 ? 0 : TEXTURE_OVERLAP;
+                    tileTop - TEXTURE_OVERLAP < 0 ? 0 : TEXTURE_OVERLAP;
 
                 const widthOverlapped = Math.min(
                     tileWidth + overlapLeft + overlapRight,
@@ -207,8 +212,8 @@ export class RenderPipeline {
                 );
 
                 this.tiles.push({
-                    offsetX,
-                    offsetY,
+                    offsetX: tileLeft,
+                    offsetY: tileTop,
                     width: tileWidth,
                     height: tileHeight,
                     overlapTop,
