@@ -1,21 +1,22 @@
 import { isError, PropsWithClassName } from '@/lib/common';
-import {
-    GrainRenderer,
-    GrainRenderParameters,
-} from '@/lib/rendering/grainRenderer/GrainRenderer';
+import { getLut } from '@/lib/lutService';
+import { RenderPipeline } from '@/lib/rendering/main/RenderPipeline';
+import { RenderParameters } from '@/lib/rendering/main/types';
+import { useDB } from '@/lib/storage/useDB';
 import classNames from 'classnames';
 import { useEffect, useRef, useState } from 'react';
 
 const SCALE = 10;
-function magnifyGrain(
-    renderParameters: GrainRenderParameters,
-): GrainRenderParameters {
+function magnifyGrain(renderParameters: RenderParameters): RenderParameters {
     return {
         ...renderParameters,
-        layers: renderParameters.layers.map((layer) => ({
-            ...layer,
-            grainSize: layer.grainSize * SCALE,
-        })),
+        grain: {
+            ...renderParameters.grain,
+            layers: renderParameters.grain.layers.map((layer) => ({
+                ...layer,
+                grainSize: layer.grainSize * SCALE,
+            })),
+        },
     };
 }
 
@@ -23,7 +24,12 @@ interface MicroscopeProps {
     width: number;
     height: number;
     image?: ImageBitmap | null;
-    renderParameters: GrainRenderParameters | null;
+    renderParameters: RenderParameters | null;
+}
+
+interface LutState {
+    url: string;
+    image: ImageBitmap;
 }
 
 export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
@@ -33,24 +39,55 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
     image,
     renderParameters,
 }) => {
-    const [renderer, setRenderer] = useState<GrainRenderer | null>(null);
+    const database = useDB();
+    const [renderer, setRenderer] = useState<RenderPipeline | null>(null);
     const [scaledImage, setScaledImage] = useState<ImageBitmap | null>(null);
-    const [scaledRenderer, setScaledRenderer] = useState<GrainRenderer | null>(
+    const [scaledRenderer, setScaledRenderer] = useState<RenderPipeline | null>(
         null,
     );
 
     const isRendering = useRef<boolean>(false);
     const renderVersion = useRef(0);
     const [renderSignal, setRenderSignal] = useState(0);
+    const [lut, setLut] = useState<LutState | null>(null);
+    const lutUrl = renderParameters?.color.lutUrl;
+
+    useEffect(() => {
+        if (!lutUrl) {
+            return;
+        }
+
+        let cancelled = false;
+        getLut(database.state === 'ready' ? database : null, lutUrl)
+            .then((lutImage) => {
+                if (cancelled) {
+                    lutImage.close();
+                    return;
+                }
+                setLut({ url: lutUrl, image: lutImage });
+            })
+            .catch((error) => console.error(error));
+
+        return () => {
+            cancelled = true;
+        };
+    }, [lutUrl, database]);
+
+    useEffect(() => {
+        return () => {
+            lut?.image.close();
+        };
+    }, [lut]);
 
     useEffect(() => {
         renderVersion.current += 1;
-    }, [renderParameters, image, scaledImage]);
+    }, [renderParameters, lut, image, scaledImage]);
 
     useEffect(() => {
         if (!image) {
             return;
         }
+        let cancelled = false;
         createImageBitmap(
             image,
             width / 2 - width / SCALE / 2,
@@ -61,14 +98,26 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
                 resizeWidth: width / 2,
                 resizeHeight: width / 2,
             },
-        ).then((image) => {
-            setScaledImage(image);
-        });
+        )
+            .then((newScaledImage) => {
+                if (cancelled) {
+                    newScaledImage.close();
+                    return;
+                }
+                setScaledImage(newScaledImage);
+            })
+            .catch((error) => console.error(error));
 
+        return () => {
+            cancelled = true;
+        };
+    }, [image]);
+
+    useEffect(() => {
         return () => {
             scaledImage?.close();
         };
-    }, [image]);
+    }, [scaledImage]);
 
     useEffect(() => {
         if (
@@ -77,7 +126,9 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
             !image ||
             !scaledImage ||
             isRendering.current ||
-            !renderParameters
+            !renderParameters ||
+            !lut ||
+            lut.url !== renderParameters.color.lutUrl
         ) {
             return;
         }
@@ -86,15 +137,15 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
 
         const previousRenderVersion = renderVersion.current;
 
-        const renderPromise = renderer.render(image, renderParameters, {
-            enableTiles: false,
-        });
+        const renderPromise = renderer.render(
+            image,
+            lut.image,
+            renderParameters,
+        );
         const scaledRenderPromise = scaledRenderer.render(
             scaledImage,
+            lut.image,
             magnifyGrain(renderParameters),
-            {
-                enableTiles: false,
-            },
         );
 
         Promise.all([renderPromise, scaledRenderPromise])
@@ -108,7 +159,7 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
                     setRenderSignal((signal) => signal + 1);
                 }
             });
-    }, [renderParameters, renderer, image, scaledImage, renderSignal]);
+    }, [renderParameters, lut, renderer, image, scaledImage, renderSignal]);
 
     return (
         <div className={classNames('relative', className)}>
@@ -127,7 +178,7 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
                     }
                     try {
                         setScaledRenderer(
-                            new GrainRenderer(
+                            new RenderPipeline(
                                 canvas.transferControlToOffscreen(),
                             ),
                         );
@@ -151,7 +202,7 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
                     }
                     try {
                         setRenderer(
-                            new GrainRenderer(
+                            new RenderPipeline(
                                 canvas.transferControlToOffscreen(),
                             ),
                         );

@@ -12,15 +12,12 @@ import { Intro } from '@/components/intro/Intro';
 import { Toaster } from '@/components/toast/Toaster';
 import { addToastAtom } from '@/components/toast/toasterAtom';
 import { isError, PREVIEW_SIZE } from '@/lib/common';
-import { useDB } from '@/lib/editor/useDB';
 import welcomeIntroStateAtom, {
     WelcomeIntroState,
 } from '@/lib/intro/storage/welcomeIntroStateAtom';
-import {
-    RenderWorkerResponse,
-    type RendererWorker,
-} from '@/lib/rendering/grainRenderer/rendererWorker';
-import { useRenderWorker } from '@/lib/rendering/grainRenderer/useRenderWorker';
+import { RenderWorkerResponse } from '@/lib/rendering/main/rendererWorker';
+import { useRenderWorker } from '@/lib/rendering/main/useRenderWorker';
+import { useDB } from '@/lib/storage/useDB';
 import classNames from 'classnames';
 import { useAtomValue, useSetAtom } from 'jotai';
 import dynamic from 'next/dynamic';
@@ -30,11 +27,15 @@ import { SampleImage } from './SampleImage';
 const FILE_UPLOAD_INPUT_ID = 'upload';
 
 function Editor() {
+    const databaseConnectionResult = useDB();
+    const database =
+        databaseConnectionResult.state === 'ready'
+            ? databaseConnectionResult
+            : null;
     const welcomeIntroState = useAtomValue(welcomeIntroStateAtom);
     const addToast = useSetAtom(addToastAtom);
-
-    const database = useDB();
     const settings = useSettings();
+    const renderWorker = useRenderWorker();
 
     const [controlPanelOpen, setControlPanelOpen] = useState(false);
     const [previewPanelOpen, setPreviewPanelOpen] = useState(false);
@@ -58,6 +59,12 @@ function Editor() {
         },
         [sampleImage],
     );
+    useEffect(
+        () => () => {
+            previewImage?.close();
+        },
+        [previewImage],
+    );
 
     const setResultImage = (image: ImageBitmap, blob: Blob) => {
         const canvas = resultCanvasRef.current;
@@ -73,15 +80,7 @@ function Editor() {
         setLoading(false);
     };
 
-    const renderWorker = useRenderWorker((worker) => {
-        worker.postMessage({ type: 'create' });
-    });
-
     useEffect(() => {
-        if (!renderWorker || !database) {
-            return;
-        }
-
         const onMessage = (event: MessageEvent<RenderWorkerResponse>) => {
             switch (event.data.type) {
                 case 'ready': {
@@ -89,7 +88,7 @@ function Editor() {
                     const image = event.data.imageBitmap;
 
                     setResultImage(image, blob);
-                    database.persistResultImage(blob);
+                    database?.persist('image', 'result', blob);
 
                     break;
                 }
@@ -112,10 +111,8 @@ function Editor() {
         };
     }, [renderWorker, database]);
 
-    const setFile = async (renderWorker: RendererWorker, file: File) => {
-        const image = await createImageBitmap(file, {
-            imageOrientation: 'flipY',
-        });
+    const setFile = async (file: File) => {
+        const image = await createImageBitmap(file);
 
         const width = image.width;
         const height = image.height;
@@ -127,12 +124,10 @@ function Editor() {
             Math.min(PREVIEW_SIZE, width),
             Math.min(PREVIEW_SIZE, height),
             {
-                imageOrientation: 'flipY',
                 resizeWidth: PREVIEW_SIZE,
                 resizeHeight: PREVIEW_SIZE,
             },
         );
-
         setPreviewImage(previewImageBitmap);
         setFileName(file.name);
         setImageSize([width, height]);
@@ -151,56 +146,41 @@ function Editor() {
             return;
         }
 
+        setFileLoading(true);
         try {
-            setFileLoading(true);
-            await setFile(renderWorker, file);
-            database?.persistOriginalFile(file);
+            await setFile(file);
         } catch (error) {
             if (error instanceof Error && error.name === 'InvalidStateError') {
                 addToast({ text: 'Тип изображения не поддерживается' });
+            } else {
+                addToast({ text: 'Не удалось загрузить изображение' });
             }
-        } finally {
-            setFileLoading(false);
         }
+
+        database?.persist('image', 'original', file);
+        setFileLoading(false);
     };
 
     useEffect(() => {
-        if (!renderWorker || !sampleImage || !database) {
-            return;
-        }
-
-        if (previewImage) {
+        if (!sampleImage || previewImage) {
             return;
         }
 
         (async () => {
+            setFileLoading(true);
+            const originalFile = await database?.load('image', 'original');
+            if (!originalFile) {
+                setPreviewImage(sampleImage);
+            }
+
             try {
-                setFileLoading(true);
-                const originalFile = await database.loadOriginalFile();
-                if (!originalFile) {
-                    setPreviewImage(sampleImage);
-                } else {
-                    await setFile(renderWorker, originalFile);
-                }
+                if (originalFile) await setFile(originalFile);
             } catch (error) {
-                if (
-                    error instanceof Error &&
-                    error.name === 'InvalidStateError'
-                ) {
-                    setPreviewImage(sampleImage);
-                }
-            } finally {
-                setFileLoading(false);
+                setPreviewImage(sampleImage);
             }
+            setFileLoading(false);
 
-            const initialSettings = await database.loadSettings();
-            if (initialSettings) {
-                settings.set(initialSettings);
-            } else {
-                settings.setDefaults();
-            }
-
-            const resultBlob = await database.loadResultImage();
+            const resultBlob = await database?.load('image', 'result');
             if (!resultBlob) {
                 return;
             }
@@ -210,30 +190,12 @@ function Editor() {
     }, [renderWorker, sampleImage, database]);
 
     const handleDevelop = async () => {
-        if (
-            !renderWorker ||
-            !settings.hasAllSettingsParameters(settings) ||
-            !settings.renderParameters
-        ) {
-            return;
-        }
-
         setLoading(true);
         setControlPanelOpen(false);
         downloadUrl && URL.revokeObjectURL(downloadUrl);
         setDownloadUrl(null);
 
-        database?.persistSettings({
-            mode: settings.mode,
-            contrast: settings.contrast,
-            sensitivity: settings.sensitivity,
-            grainSize: settings.grainSize,
-            grainCount: settings.grainCount,
-            sharpness: settings.sharpness,
-            redDyeColor: settings.redDyeColor,
-            greenDyeColor: settings.greenDyeColor,
-            blueDyeColor: settings.blueDyeColor,
-        });
+        database?.persist('settings', 'latest', settings.settingsParameters);
 
         renderWorker.postMessage({
             type: 'render',
@@ -243,14 +205,14 @@ function Editor() {
 
     const isFileReady = !!fileName && !!imageSize;
     const isResultReady = !!downloadUrl && !loading;
-    const isFileInputDisabled = loading || fileLoading;
+    const isControlsDisabled = loading || fileLoading;
 
     const fileInputLabel = (
         <div className="flex gap-2">
             <ButtonLabel
                 className={classNames('w-full', {
                     'pointer-events-none bg-stone-500 border-stone-500 text-stone-400 cursor-not-allowed':
-                        isFileInputDisabled,
+                        isControlsDisabled,
                 })}
                 small
                 htmlFor={FILE_UPLOAD_INPUT_ID}
@@ -267,12 +229,12 @@ function Editor() {
                     secondary
                     title="Close"
                     onClick={() => {
-                        database?.deleteOriginalFile();
+                        database?.delete('image', 'original');
                         setFileName(null);
                         setImageSize(null);
                         setPreviewImage(sampleImage);
                     }}
-                    disabled={isFileInputDisabled}
+                    disabled={isControlsDisabled}
                 >
                     &#x2715;
                 </Button>
@@ -304,11 +266,7 @@ function Editor() {
                 width={PREVIEW_SIZE}
                 height={PREVIEW_SIZE}
                 onLoad={async (e) => {
-                    setSampleImage(
-                        await createImageBitmap(e.currentTarget, {
-                            imageOrientation: 'flipY',
-                        }),
-                    );
+                    setSampleImage(await createImageBitmap(e.currentTarget));
                 }}
             />
             <input
@@ -316,7 +274,7 @@ function Editor() {
                 className="hidden"
                 type="file"
                 onChange={handleFileChange}
-                disabled={isFileInputDisabled}
+                disabled={isControlsDisabled}
             />
             <Toaster />
             <Background className="fixed top-0 left-0 w-full h-full bg-zinc-900 -z-10" />
@@ -332,7 +290,10 @@ function Editor() {
                 )}
             >
                 <header className="md:hidden m-auto px-4 pt-10">
-                    <Logo className="max-w-sm" />
+                    <Logo
+                        introButtonDisabled={isControlsDisabled}
+                        className="max-w-sm"
+                    />
                 </header>
                 <div className="relative w-full min-h-0 flex-1 flex flex-col p-6">
                     {isResultReady && (
@@ -346,8 +307,8 @@ function Editor() {
                                     ?.transferFromImageBitmap(null);
                                 URL.revokeObjectURL(downloadUrl);
                                 setDownloadUrl(null);
-                                database?.deleteResultImage();
-                                database?.deleteSettings();
+                                database?.delete('image', 'result');
+                                database?.delete('settings', 'latest');
                             }}
                         >
                             Удалить
@@ -411,7 +372,7 @@ function Editor() {
                 }
                 onDevelop={handleDevelop}
                 onClose={() => setControlPanelOpen(false)}
-                disabled={isFileInputDisabled || !isFileReady}
+                disabled={isControlsDisabled || !isFileReady}
                 downloadButton={downloadButton}
             />
             <PreviewPanel
