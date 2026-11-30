@@ -21,8 +21,8 @@ export const enum GrainCount {
 export const enum Sharpness {
     min = 1,
     max = 16,
-    step = 5,
-    default = 11,
+    step = 1,
+    default = 12,
 }
 
 export const enum Contrast {
@@ -124,7 +124,7 @@ function createRenderParameters(
                     grainSize: 2 * settings.grainSize,
                     spawnRate: settings.grainCount,
                     alpha: 0.1,
-                    blurRadius,
+                    blurRadius: blurRadius * 8,
                 },
                 {
                     id: 1,
@@ -133,7 +133,7 @@ function createRenderParameters(
                     grainSize: settings.grainSize,
                     spawnRate: 2 * settings.grainCount,
                     alpha: 0.2,
-                    blurRadius,
+                    blurRadius: blurRadius * 2,
                 },
                 {
                     id: 2,
