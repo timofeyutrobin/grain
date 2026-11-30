@@ -142,7 +142,7 @@ function createRenderParameters(
                     grainSize: settings.grainSize,
                     spawnRate: 3 * settings.grainCount,
                     alpha: 0.2,
-                    blurRadius,
+                    blurRadius: 1,
                 },
             ],
             colorParameters:
