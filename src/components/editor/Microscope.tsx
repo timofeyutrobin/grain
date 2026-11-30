@@ -47,6 +47,7 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
     );
 
     const isRendering = useRef<boolean>(false);
+    const [loadingDisplay, setLoadingDisplay] = useState(false);
     const renderVersion = useRef(0);
     const [renderSignal, setRenderSignal] = useState(0);
     const [lut, setLut] = useState<LutState | null>(null);
@@ -133,32 +134,44 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
             return;
         }
 
-        isRendering.current = true;
+        const debounceTimer = setTimeout(() => {
+            isRendering.current = true;
+            setLoadingDisplay(true);
 
-        const previousRenderVersion = renderVersion.current;
+            const previousRenderVersion = renderVersion.current;
 
-        const renderPromise = renderer.render(
-            image,
-            lut.image,
-            renderParameters,
-        );
-        const scaledRenderPromise = scaledRenderer.render(
-            scaledImage,
-            lut.image,
-            magnifyGrain(renderParameters),
-        );
+            const renderPromise = renderer.render(
+                image,
+                lut.image,
+                renderParameters,
+            );
+            const scaledRenderPromise = scaledRenderer.render(
+                scaledImage,
+                lut.image,
+                magnifyGrain(renderParameters),
+            );
 
-        Promise.all([renderPromise, scaledRenderPromise])
-            .catch((error) => {
-                console.error(error);
-            })
-            .finally(() => {
-                isRendering.current = false;
+            Promise.allSettled([renderPromise, scaledRenderPromise])
+                .then((results) => {
+                    for (const result of results) {
+                        if (result.status === 'rejected') {
+                            console.error(result.reason);
+                        }
+                    }
+                })
+                .finally(() => {
+                    isRendering.current = false;
+                    setLoadingDisplay(false);
 
-                if (renderVersion.current !== previousRenderVersion) {
-                    setRenderSignal((signal) => signal + 1);
-                }
-            });
+                    if (renderVersion.current !== previousRenderVersion) {
+                        setRenderSignal((signal) => signal + 1);
+                    }
+                });
+        }, 300);
+
+        return () => {
+            clearTimeout(debounceTimer);
+        };
     }, [renderParameters, lut, renderer, image, scaledImage, renderSignal]);
 
     return (
@@ -217,6 +230,11 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
                     }
                 }}
             />
+            {loadingDisplay && (
+                <div className="absolute top-2 left-2 pointer-events-none py-1 px-2 bg-zinc-900 shadow-md">
+                    Загрузка...
+                </div>
+            )}
         </div>
     );
 };
