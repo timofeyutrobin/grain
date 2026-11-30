@@ -32,7 +32,7 @@ export function createLutTexture(
         canvas = new OffscreenCanvas(LUT_SIZE, LUT_SIZE);
     }
 
-    const context = canvas.getContext('2d');
+    const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) {
         throw new Error('2D canvas context is not available');
     }
