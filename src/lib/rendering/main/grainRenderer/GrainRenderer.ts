@@ -1,14 +1,14 @@
 import { Color } from '@/lib/common';
+import { BaseRenderer } from '@/lib/rendering/main/baseRenderer/BaseRenderer';
 import grainFragmentShader from '@/lib/rendering/main/grainRenderer/grain.frag';
-import grainVertexShader from '@/lib/rendering/main/grainRenderer/grain.vert';
-import { GrainRenderParameters, Layer } from '@/lib/rendering/main/types';
 import {
-    createProgram,
-    createShader,
-    createTexture,
-} from '@/lib/rendering/renderingUtils';
+    GrainRenderParameters,
+    Layer,
+    Seed,
+    Tile,
+} from '@/lib/rendering/main/types';
+import { createTexture } from '@/lib/rendering/renderingUtils';
 
-export type Seed = number[][];
 enum Channel {
     grayscale = -1,
     r,
@@ -27,10 +27,7 @@ export class GrainRendererGPUSyncError extends GrainRendererError {
     }
 }
 
-export class GrainRenderer {
-    private program: WebGLProgram;
-    private gl: WebGL2RenderingContext;
-
+export class GrainRenderer extends BaseRenderer {
     private imageTextureUniformLocation: WebGLUniformLocation | null;
     private resolutionUniformLocation: WebGLUniformLocation | null;
     private contrastUniformLocation: WebGLUniformLocation | null;
@@ -42,6 +39,9 @@ export class GrainRenderer {
     private channelUniformLocation: WebGLUniformLocation | null;
     private blurRadiusUniformLocation: WebGLUniformLocation | null;
     private saturationUniformLocation: WebGLUniformLocation | null;
+    private currentTileOffsetUniformLocation: WebGLUniformLocation | null;
+    private textureOverlapScaleUniformLocation: WebGLUniformLocation | null;
+    private textureOverlapOffsetUniformLocation: WebGLUniformLocation | null;
 
     static getSeed(params: GrainRenderParameters): Seed {
         const seed = [];
@@ -55,63 +55,65 @@ export class GrainRenderer {
         return seed;
     }
 
-    constructor(private canvas: OffscreenCanvas) {
-        const gl = canvas.getContext('webgl2');
-        if (!gl) {
-            throw new Error('WebGL2 is not available');
-        }
-        this.gl = gl;
-        const vertexShader = createShader(
-            gl,
-            this.gl.VERTEX_SHADER,
-            grainVertexShader,
-        );
-        const fragmentShader = createShader(
-            gl,
-            this.gl.FRAGMENT_SHADER,
-            grainFragmentShader,
-        );
-        const program = createProgram(gl, vertexShader, fragmentShader);
-        this.program = program;
+    constructor(canvas: OffscreenCanvas) {
+        super(canvas, grainFragmentShader);
 
-        gl.deleteShader(vertexShader);
-        gl.deleteShader(fragmentShader);
-
-        this.resolutionUniformLocation = gl.getUniformLocation(
-            program,
+        this.resolutionUniformLocation = this.gl.getUniformLocation(
+            this.program,
             'u_resolution',
         );
-        this.contrastUniformLocation = gl.getUniformLocation(
-            program,
+        this.contrastUniformLocation = this.gl.getUniformLocation(
+            this.program,
             'u_contrast',
         );
-        this.sensitivityUniformLocation = gl.getUniformLocation(
-            program,
+        this.sensitivityUniformLocation = this.gl.getUniformLocation(
+            this.program,
             'u_sensitivity',
         );
-        this.grainSizeUniformLocation = gl.getUniformLocation(
-            program,
+        this.grainSizeUniformLocation = this.gl.getUniformLocation(
+            this.program,
             'u_grainSize',
         );
-        this.alphaUniformLocation = gl.getUniformLocation(program, 'u_alpha');
-        this.seedUniformLocation = gl.getUniformLocation(program, 'u_seed');
-        this.colorUniformLocation = gl.getUniformLocation(program, 'u_color');
-        this.channelUniformLocation = gl.getUniformLocation(
-            program,
+        this.alphaUniformLocation = this.gl.getUniformLocation(
+            this.program,
+            'u_alpha',
+        );
+        this.seedUniformLocation = this.gl.getUniformLocation(
+            this.program,
+            'u_seed',
+        );
+        this.colorUniformLocation = this.gl.getUniformLocation(
+            this.program,
+            'u_color',
+        );
+        this.channelUniformLocation = this.gl.getUniformLocation(
+            this.program,
             'u_channel',
         );
-        this.blurRadiusUniformLocation = gl.getUniformLocation(
-            program,
+        this.blurRadiusUniformLocation = this.gl.getUniformLocation(
+            this.program,
             'u_blurRadius',
         );
-        this.saturationUniformLocation = gl.getUniformLocation(
-            program,
+        this.saturationUniformLocation = this.gl.getUniformLocation(
+            this.program,
             'u_saturation',
         );
 
-        this.imageTextureUniformLocation = gl.getUniformLocation(
-            program,
+        this.imageTextureUniformLocation = this.gl.getUniformLocation(
+            this.program,
             'u_imageTexture',
+        );
+        this.currentTileOffsetUniformLocation = this.gl.getUniformLocation(
+            this.program,
+            'u_currentTileOffset',
+        );
+        this.textureOverlapScaleUniformLocation = this.gl.getUniformLocation(
+            this.program,
+            'u_textureOverlapScale',
+        );
+        this.textureOverlapOffsetUniformLocation = this.gl.getUniformLocation(
+            this.program,
+            'u_textureOverlapOffset',
         );
     }
 
@@ -119,6 +121,7 @@ export class GrainRenderer {
         image: OffscreenCanvas | ImageBitmap,
         params: GrainRenderParameters,
         seed: Seed,
+        tile: Tile,
     ): Promise<void> {
         let imageTexture: WebGLTexture | null = null;
 
@@ -136,6 +139,22 @@ export class GrainRenderer {
                 this.resolutionUniformLocation,
                 this.canvas.width,
                 this.canvas.height,
+            );
+
+            this.gl.uniform2f(
+                this.currentTileOffsetUniformLocation,
+                tile.offsetX / tile.width,
+                tile.offsetY / tile.height,
+            );
+            this.gl.uniform2f(
+                this.textureOverlapScaleUniformLocation,
+                tile.width / tile.widthOverlapped,
+                tile.height / tile.heightOverlapped,
+            );
+            this.gl.uniform2f(
+                this.textureOverlapOffsetUniformLocation,
+                tile.overlapLeft / tile.width,
+                tile.overlapTop / tile.height,
             );
 
             this.gl.uniform1f(
