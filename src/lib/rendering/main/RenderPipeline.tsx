@@ -1,33 +1,16 @@
 import { ColorRenderer } from '@/lib/rendering/main/colorRenderer/ColorRenderer';
-import {
-    GrainRenderer,
-    Seed,
-} from '@/lib/rendering/main/grainRenderer/GrainRenderer';
-import { RenderParameters } from '@/lib/rendering/main/types';
+import { GrainRenderer } from '@/lib/rendering/main/grainRenderer/GrainRenderer';
+import { RenderParameters, Seed, Tile } from '@/lib/rendering/main/types';
 import { createFullScreenQuad } from '@/lib/rendering/renderingUtils';
 
 type SourceImage = OffscreenCanvas | ImageBitmap;
 
-interface Tile {
-    width: number;
-    height: number;
-    offsetX: number;
-    offsetY: number;
-    overlapTop: number;
-    overlapBottom: number;
-    overlapLeft: number;
-    overlapRight: number;
-    widthOverlapped: number;
-    heightOverlapped: number;
-}
-
 const MAX_TILE_WIDTH = 2048;
 const MAX_TILE_HEIGHT = 2048;
-const TEXTURE_OVERLAP = 15;
+const TEXTURE_OVERLAP = 30;
 
 export class RenderPipeline {
     private tiles: Tile[] = [];
-    private superSamplingScale: number = 1;
 
     private tileCanvas = new OffscreenCanvas(0, 0);
 
@@ -66,7 +49,6 @@ export class RenderPipeline {
         lut: ImageBitmap,
         params: RenderParameters,
     ): Promise<void> {
-        this.calculateSuperSamplingScale(image);
         this.tiles = [];
         this.prepareTiles(image);
         this.setResultCanvasSize(image.width, image.height);
@@ -92,10 +74,8 @@ export class RenderPipeline {
     ): Promise<void> {
         for (const tile of this.tiles) {
             this.gl.clear(this.gl.COLOR_BUFFER_BIT);
-            const scaledWidth = tile.width * this.superSamplingScale;
-            const scaledHeight = tile.height * this.superSamplingScale;
-            this.setTileCanvasSize(scaledWidth, scaledHeight);
-            this.gl.viewport(0, 0, scaledWidth, scaledHeight);
+            this.setTileCanvasSize(tile.width, tile.height);
+            this.gl.viewport(0, 0, tile.width, tile.height);
 
             const tileImage = await createImageBitmap(
                 image,
@@ -110,38 +90,36 @@ export class RenderPipeline {
                 },
             );
 
-            let colorGradedImage;
+            let intermediateImage;
             try {
                 if (params.mode === 'color') {
-                    this.colorRenderer.render(tileImage, lut, params.color);
-                    colorGradedImage = this.tileCanvas.transferToImageBitmap();
+                    await this.colorRenderer.render(
+                        tileImage,
+                        lut,
+                        params.color,
+                    );
+                    intermediateImage = this.tileCanvas.transferToImageBitmap();
                     await this.grainRenderer.render(
-                        colorGradedImage,
+                        intermediateImage,
                         params.grain,
                         seed,
+                        tile,
                     );
                 } else {
                     await this.grainRenderer.render(
                         tileImage,
                         params.grain,
                         seed,
+                        tile,
                     );
                 }
             } finally {
-                colorGradedImage?.close();
+                intermediateImage?.close();
                 tileImage.close();
             }
 
             this.resultCtx.drawImage(
                 this.tileCanvas,
-                tile.overlapLeft * this.superSamplingScale,
-                tile.overlapTop * this.superSamplingScale,
-                this.tileCanvas.width -
-                    tile.overlapRight * this.superSamplingScale -
-                    tile.overlapLeft * this.superSamplingScale,
-                this.tileCanvas.height -
-                    tile.overlapTop * this.superSamplingScale -
-                    tile.overlapBottom * this.superSamplingScale,
                 tile.offsetX,
                 tile.offsetY,
                 tile.width,
@@ -171,12 +149,8 @@ export class RenderPipeline {
     private prepareTiles(image: OffscreenCanvas | ImageBitmap): void {
         const imageWidth = image.width;
         const imageHeight = image.height;
-        const tilesCountX = Math.ceil(
-            (imageWidth / MAX_TILE_WIDTH) * this.superSamplingScale,
-        );
-        const tilesCountY = Math.ceil(
-            (imageHeight / MAX_TILE_HEIGHT) * this.superSamplingScale,
-        );
+        const tilesCountX = Math.ceil(imageWidth / MAX_TILE_WIDTH);
+        const tilesCountY = Math.ceil(imageHeight / MAX_TILE_HEIGHT);
         for (let i = 0; i < tilesCountX; i++) {
             for (let j = 0; j < tilesCountY; j++) {
                 const tileLeft = Math.floor(imageWidth * (i / tilesCountX));
@@ -224,25 +198,6 @@ export class RenderPipeline {
                     heightOverlapped,
                 });
             }
-        }
-    }
-
-    private calculateSuperSamplingScale(
-        image: OffscreenCanvas | ImageBitmap,
-    ): void {
-        const imageWidth = image.width;
-        const imageHeight = image.height;
-        const imageSize = imageWidth * imageHeight;
-        if (imageSize <= 4000000) {
-            this.superSamplingScale = 4;
-        } else if (imageSize <= 12000000) {
-            this.superSamplingScale = 2;
-        } else if (imageSize <= 32000000) {
-            this.superSamplingScale = 1;
-        } else {
-            throw new Error(
-                'Загруженное изображение слишком большое. Максимальный размер фото — 32MP.',
-            );
         }
     }
 }

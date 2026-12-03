@@ -26,6 +26,10 @@ uniform float u_blurRadius;
 
 uniform sampler2D u_imageTexture;
 
+uniform vec2 u_currentTileOffset;
+uniform vec2 u_textureOverlapScale;
+uniform vec2 u_textureOverlapOffset;
+
 uvec2 pcg2d(uvec2 v) {
   v.x ^= u_seed;
   v.y += u_seed;
@@ -51,9 +55,9 @@ float curve(float x, float contrast, float sensitivity) {
     pow(x, sensitivity);
 }
 
-float grainDistance(vec2 center, vec2 rand, vec2 gridUV, float aspectRatio) {
+float grainDistance(vec2 center, vec2 rand, vec2 gridUV) {
   vec2 pos = gridUV - center;
-  float dist = length(vec2(pos.x * aspectRatio, pos.y));
+  float dist = length(pos);
   float angle = atan(pos.y, pos.x);
   dist += sin(angle * floor(rand.x * 3.0f + 3.0f) + rand.y * 2.0f * PI) * 0.05f;
 
@@ -91,13 +95,11 @@ vec3 grainColor(float size, float dist) {
 }
 
 void main() {
-  float aspectRatio = u_resolution.x / u_resolution.y;
-  float gridSize = u_resolution.x / (u_grainSize * 0.5f);
-  float baseGrainSize = 1.0f;
+  vec2 gridSize = u_resolution / (u_grainSize * 0.5f);
 
   vec4 finalColor = vec4(0.0f, 0.0f, 0.0f, 0.0f);
 
-  vec2 gridUV = vUV * gridSize;
+  vec2 gridUV = (vUV + u_currentTileOffset) * gridSize;
   vec2 currentTile = floor(gridUV);
 
   for(int x = -3; x <= 3; x++) {
@@ -111,10 +113,10 @@ void main() {
       vec2 rand2Normalized = vec2(rand2) / float(uint(0xffffffff));
 
       vec2 grainCenter = targetTile + (randNormalized - 0.5f) * GRAIN_SPREAD;
-      vec2 textureUV = (grainCenter + (rand2Normalized - 0.5f) * u_blurRadius) / gridSize;
+      vec2 textureUV = ((grainCenter + (rand2Normalized - 0.5f) * u_blurRadius) / gridSize - u_currentTileOffset + u_textureOverlapOffset) * u_textureOverlapScale;
 
-      float size = baseGrainSize * ((randNormalized.x * 1.3f) + baseGrainSize);
-      float dist = grainDistance(grainCenter, randNormalized, gridUV, aspectRatio);
+      float size = (randNormalized.x * 1.3f) + 1.0f;
+      float dist = grainDistance(grainCenter, randNormalized, gridUV);
       float mask = grainMask(size, dist);
       vec3 color = grainColor(size, dist);
 

@@ -34,3 +34,18 @@ export interface RenderParameters {
     grain: GrainRenderParameters;
     color: ColorRenderParameters;
 }
+
+export interface Tile {
+    width: number;
+    height: number;
+    offsetX: number;
+    offsetY: number;
+    overlapTop: number;
+    overlapBottom: number;
+    overlapLeft: number;
+    overlapRight: number;
+    widthOverlapped: number;
+    heightOverlapped: number;
+}
+
+export type Seed = number[][];
