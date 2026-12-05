@@ -3,11 +3,7 @@ import { ColorRenderer } from '@/lib/rendering/main/colorRenderer/ColorRenderer'
 import { GrainRenderer } from '@/lib/rendering/main/grainRenderer/GrainRenderer';
 import { GrayscaleRenderer } from '@/lib/rendering/main/grayscaleRenderer/GrayscaleRenderer';
 import { MixRenderer } from '@/lib/rendering/main/mixRenderer/MixRenderer';
-import {
-    RenderParameters,
-    Seed,
-    Tile,
-} from '@/lib/rendering/main/types';
+import { RenderParameters, Seed, Tile } from '@/lib/rendering/main/types';
 import { createFullScreenQuad } from '@/lib/rendering/renderingUtils';
 
 const MAX_TILE_WIDTH = 2048;
