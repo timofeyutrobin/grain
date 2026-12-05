@@ -23,12 +23,12 @@ export class RenderPipeline {
     private grayscaleRenderer: GrayscaleRenderer;
     private mixRenderer: MixRenderer;
 
-    constructor(private readonly resultCanvas = new OffscreenCanvas(0, 0)) {
+    constructor(readonly canvas = new OffscreenCanvas(0, 0)) {
         const gl = this.tileCanvas.getContext('webgl2');
         if (!gl) {
             throw new Error('WebGL2 is not available');
         }
-        const resultCtx = resultCanvas.getContext('2d');
+        const resultCtx = canvas.getContext('2d');
         if (!resultCtx) {
             throw new Error('2d context is not available');
         }
@@ -61,14 +61,6 @@ export class RenderPipeline {
         const seed = GrainRenderer.getSeed(params.grain);
 
         return this.renderTiles(image, lut, params, seed);
-    }
-
-    async getImageBlob(): Promise<Blob> {
-        return this.resultCanvas.convertToBlob({ type: 'image/png' });
-    }
-
-    getImageBitmap(): ImageBitmap {
-        return this.resultCanvas.transferToImageBitmap();
     }
 
     private async renderTiles(
@@ -148,11 +140,11 @@ export class RenderPipeline {
     }
 
     private setResultCanvasSize(width: number, height: number): void {
-        if (this.resultCanvas.width !== width) {
-            this.resultCanvas.width = width;
+        if (this.canvas.width !== width) {
+            this.canvas.width = width;
         }
-        if (this.resultCanvas.height !== height) {
-            this.resultCanvas.height = height;
+        if (this.canvas.height !== height) {
+            this.canvas.height = height;
         }
     }
 

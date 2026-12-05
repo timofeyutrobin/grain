@@ -24,21 +24,28 @@ interface SettingsProps {
 }
 
 export const Settings: React.FC<SettingsProps> = ({
-    settings: { settingsParameters, update },
+    settings: {
+        renderSettings,
+        exportParameters,
+        updateRenderSettings,
+        updateExportParameters,
+    },
 }) => {
     return (
         <>
             <SettingsGroup legend="Цвет">
                 <Segments name="Цвет">
                     <Segments.Segment
-                        onClick={() => update({ mode: 'grayscale' })}
-                        isSelected={settingsParameters.mode === 'grayscale'}
+                        onClick={() =>
+                            updateRenderSettings({ mode: 'grayscale' })
+                        }
+                        isSelected={renderSettings.mode === 'grayscale'}
                     >
                         Ч/Б
                     </Segments.Segment>
                     <Segments.Segment
-                        onClick={() => update({ mode: 'color' })}
-                        isSelected={settingsParameters.mode === 'color'}
+                        onClick={() => updateRenderSettings({ mode: 'color' })}
+                        isSelected={renderSettings.mode === 'color'}
                     >
                         Цвет
                     </Segments.Segment>
@@ -58,11 +65,13 @@ export const Settings: React.FC<SettingsProps> = ({
                     max={GrainFactor.max}
                     min={GrainFactor.min}
                     step={GrainFactor.step}
-                    value={settingsParameters.grainFactor}
-                    onChange={(intensity) => update({ grainFactor: intensity })}
+                    value={renderSettings.grainFactor}
+                    onChange={(intensity) =>
+                        updateRenderSettings({ grainFactor: intensity })
+                    }
                 />
             </SettingsGroup>
-            {settingsParameters.mode === 'color' && (
+            {renderSettings.mode === 'color' && (
                 <>
                     <SettingsGroup legend="Баланс белого">
                         <Range
@@ -71,8 +80,10 @@ export const Settings: React.FC<SettingsProps> = ({
                             max={Temperature.max}
                             min={Temperature.min}
                             step={Temperature.step}
-                            value={settingsParameters.temperature}
-                            onChange={(temperature) => update({ temperature })}
+                            value={renderSettings.temperature}
+                            onChange={(temperature) =>
+                                updateRenderSettings({ temperature })
+                            }
                         />
                         <Range
                             className="mt-4"
@@ -81,8 +92,8 @@ export const Settings: React.FC<SettingsProps> = ({
                             max={Tint.max}
                             min={Tint.min}
                             step={Tint.step}
-                            value={settingsParameters.tint}
-                            onChange={(tint) => update({ tint })}
+                            value={renderSettings.tint}
+                            onChange={(tint) => updateRenderSettings({ tint })}
                         />
                     </SettingsGroup>
                     <SettingsGroup legend="LUT">
@@ -96,8 +107,10 @@ export const Settings: React.FC<SettingsProps> = ({
                             id="lut-selector"
                             name="lut"
                             className="mt-3 ml-2 text-sm"
-                            onChange={(e) => update({ lutUrl: e.target.value })}
-                            value={settingsParameters.lutUrl}
+                            onChange={(e) =>
+                                updateRenderSettings({ lutUrl: e.target.value })
+                            }
+                            value={renderSettings.lutUrl}
                         >
                             {Object.entries(lutNameToUrl).map(([name, url]) => (
                                 <option key={name} value={url}>
@@ -112,8 +125,10 @@ export const Settings: React.FC<SettingsProps> = ({
                             min={LutFactor.min}
                             max={LutFactor.max}
                             step={LutFactor.step}
-                            value={settingsParameters.lutFactor}
-                            onChange={(lutFactor) => update({ lutFactor })}
+                            value={renderSettings.lutFactor}
+                            onChange={(lutFactor) =>
+                                updateRenderSettings({ lutFactor })
+                            }
                         />
                         <p className="mt-8 text-xs text-zinc-400">
                             LUT credit:{' '}
@@ -146,24 +161,26 @@ export const Settings: React.FC<SettingsProps> = ({
                     >
                         <ColorPicker
                             title="Красный канал"
-                            value={settingsParameters.redDyeColor}
-                            onChange={(redDyeColor) => update({ redDyeColor })}
+                            value={renderSettings.redDyeColor}
+                            onChange={(redDyeColor) =>
+                                updateRenderSettings({ redDyeColor })
+                            }
                             defaultColor={DEFAULT_COLORS.red}
                         />
                         <ColorPicker
                             title="Зеленый канал"
-                            value={settingsParameters.greenDyeColor}
+                            value={renderSettings.greenDyeColor}
                             onChange={(greenDyeColor) =>
-                                update({ greenDyeColor })
+                                updateRenderSettings({ greenDyeColor })
                             }
                             defaultColor={DEFAULT_COLORS.green}
                         />
 
                         <ColorPicker
                             title="Синий канал"
-                            value={settingsParameters.blueDyeColor}
+                            value={renderSettings.blueDyeColor}
                             onChange={(blueDyeColor) =>
-                                update({ blueDyeColor })
+                                updateRenderSettings({ blueDyeColor })
                             }
                             defaultColor={DEFAULT_COLORS.blue}
                         />
@@ -174,9 +191,9 @@ export const Settings: React.FC<SettingsProps> = ({
                             min={Saturation.min}
                             max={Saturation.max}
                             step={Saturation.step}
-                            value={settingsParameters.saturation}
+                            value={renderSettings.saturation}
                             onChange={(saturation) => {
-                                update({ saturation });
+                                updateRenderSettings({ saturation });
                             }}
                         />
                     </SettingsGroup>
@@ -187,8 +204,8 @@ export const Settings: React.FC<SettingsProps> = ({
                     max={Contrast.max}
                     min={Contrast.min}
                     step={Contrast.step}
-                    value={settingsParameters.contrast}
-                    onChange={(contrast) => update({ contrast })}
+                    value={renderSettings.contrast}
+                    onChange={(contrast) => updateRenderSettings({ contrast })}
                 />
             </SettingsGroup>
             <SettingsGroup legend="Светочувствительность">
@@ -196,8 +213,10 @@ export const Settings: React.FC<SettingsProps> = ({
                     max={Sensitivity.max}
                     min={Sensitivity.min}
                     step={Sensitivity.step}
-                    value={settingsParameters.sensitivity}
-                    onChange={(sensitivity) => update({ sensitivity })}
+                    value={renderSettings.sensitivity}
+                    onChange={(sensitivity) =>
+                        updateRenderSettings({ sensitivity })
+                    }
                 />
             </SettingsGroup>
             <SettingsGroup legend="Размер зерна">
@@ -205,8 +224,10 @@ export const Settings: React.FC<SettingsProps> = ({
                     max={GrainSize.max}
                     min={GrainSize.min}
                     step={GrainSize.step}
-                    value={settingsParameters.grainSize}
-                    onChange={(grainSize) => update({ grainSize })}
+                    value={renderSettings.grainSize}
+                    onChange={(grainSize) =>
+                        updateRenderSettings({ grainSize })
+                    }
                 />
             </SettingsGroup>
             <SettingsGroup legend="Плотность зерна">
@@ -214,8 +235,10 @@ export const Settings: React.FC<SettingsProps> = ({
                     max={GrainCount.max}
                     min={GrainCount.min}
                     step={GrainCount.step}
-                    value={settingsParameters.grainCount}
-                    onChange={(grainCount) => update({ grainCount })}
+                    value={renderSettings.grainCount}
+                    onChange={(grainCount) =>
+                        updateRenderSettings({ grainCount })
+                    }
                 />
             </SettingsGroup>
             <SettingsGroup legend="Резкость">
@@ -223,9 +246,39 @@ export const Settings: React.FC<SettingsProps> = ({
                     max={Sharpness.max}
                     min={Sharpness.min}
                     step={Sharpness.step}
-                    value={settingsParameters.sharpness}
-                    onChange={(sharpness) => update({ sharpness })}
+                    value={renderSettings.sharpness}
+                    onChange={(sharpness) =>
+                        updateRenderSettings({ sharpness })
+                    }
                 />
+            </SettingsGroup>
+            <SettingsGroup legend="Формат файла">
+                <Segments name="Формат файла">
+                    <Segments.Segment
+                        onClick={() =>
+                            updateExportParameters({
+                                outputFormat: 'image/png',
+                            })
+                        }
+                        isSelected={
+                            exportParameters.outputFormat === 'image/png'
+                        }
+                    >
+                        PNG
+                    </Segments.Segment>
+                    <Segments.Segment
+                        onClick={() =>
+                            updateExportParameters({
+                                outputFormat: 'image/jpeg',
+                            })
+                        }
+                        isSelected={
+                            exportParameters.outputFormat === 'image/jpeg'
+                        }
+                    >
+                        JPEG
+                    </Segments.Segment>
+                </Segments>
             </SettingsGroup>
         </>
     );

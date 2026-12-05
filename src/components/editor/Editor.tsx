@@ -195,11 +195,12 @@ function Editor() {
         downloadUrl && URL.revokeObjectURL(downloadUrl);
         setDownloadUrl(null);
 
-        database?.persist('settings', 'latest', settings.settingsParameters);
+        database?.persist('settings', 'render', settings.renderSettings);
 
         renderWorker.postMessage({
             type: 'render',
             params: settings.renderParameters,
+            exportParameters: settings.exportParameters,
         });
     };
 
@@ -252,7 +253,7 @@ function Editor() {
     const downloadButton = isResultReady && (
         <ButtonAnchor
             small
-            download="result.png"
+            download={`result.${settings.exportParameters.outputFormat === 'image/png' ? 'png' : 'jpg'}`}
             className="block w-full text-center"
             href={downloadUrl}
         >
@@ -308,7 +309,7 @@ function Editor() {
                                 URL.revokeObjectURL(downloadUrl);
                                 setDownloadUrl(null);
                                 database?.delete('image', 'result');
-                                database?.delete('settings', 'latest');
+                                database?.delete('settings', 'render');
                             }}
                         >
                             Удалить

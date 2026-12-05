@@ -1,4 +1,9 @@
 import { getLut } from '@/lib/lutService';
+import {
+    ExportParameters,
+    getImageBitmap,
+    getImageBlob,
+} from '@/lib/rendering/main/imageExport';
 import { RenderPipeline } from '@/lib/rendering/main/RenderPipeline';
 import { RenderParameters } from '@/lib/rendering/main/types';
 import {
@@ -18,6 +23,7 @@ export type RenderWorkerRequest =
     | {
           type: 'render';
           params: RenderParameters;
+          exportParameters: ExportParameters;
       };
 
 export type RenderWorkerResponse =
@@ -107,8 +113,11 @@ ctx.addEventListener<RenderWorkerRequest>('message', async (event) => {
             try {
                 lut = await getLut(database, event.data.params.color.lutUrl);
                 await renderer.render(sourceCanvas, lut, event.data.params);
-                const blob = await renderer.getImageBlob();
-                imageBitmap = renderer.getImageBitmap();
+                const blob = await getImageBlob(
+                    renderer.canvas,
+                    event.data.exportParameters.outputFormat,
+                );
+                imageBitmap = getImageBitmap(renderer.canvas);
                 postMessage(
                     { type: 'ready', blob, imageBitmap },
                     { transfer: [imageBitmap] },
