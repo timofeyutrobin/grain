@@ -227,6 +227,26 @@ export const Settings: React.FC<SettingsProps> = ({
                     onChange={(sharpness) => update({ sharpness })}
                 />
             </SettingsGroup>
+            <SettingsGroup legend="Формат файла">
+                <Segments name="Формат файла">
+                    <Segments.Segment
+                        onClick={() => update({ outputFormat: 'image/png' })}
+                        isSelected={
+                            settingsParameters.outputFormat === 'image/png'
+                        }
+                    >
+                        PNG
+                    </Segments.Segment>
+                    <Segments.Segment
+                        onClick={() => update({ outputFormat: 'image/jpeg' })}
+                        isSelected={
+                            settingsParameters.outputFormat === 'image/jpeg'
+                        }
+                    >
+                        JPEG
+                    </Segments.Segment>
+                </Segments>
+            </SettingsGroup>
         </>
     );
 };

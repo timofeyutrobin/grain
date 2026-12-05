@@ -252,7 +252,7 @@ function Editor() {
     const downloadButton = isResultReady && (
         <ButtonAnchor
             small
-            download="result.png"
+            download={`result.${settings.renderParameters.outputFormat === 'image/png' ? 'png' : 'jpg'}`}
             className="block w-full text-center"
             href={downloadUrl}
         >

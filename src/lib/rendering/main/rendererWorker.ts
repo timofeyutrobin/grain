@@ -107,7 +107,9 @@ ctx.addEventListener<RenderWorkerRequest>('message', async (event) => {
             try {
                 lut = await getLut(database, event.data.params.color.lutUrl);
                 await renderer.render(sourceCanvas, lut, event.data.params);
-                const blob = await renderer.getImageBlob();
+                const blob = await renderer.getImageBlob(
+                    event.data.params.outputFormat,
+                );
                 imageBitmap = renderer.getImageBitmap();
                 postMessage(
                     { type: 'ready', blob, imageBitmap },

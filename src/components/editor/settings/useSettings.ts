@@ -1,6 +1,6 @@
 import { Color, RenderMode } from '@/lib/common';
 import { DEFAULT_LUT_NAME, lutNameToUrl } from '@/lib/lutService';
-import { RenderParameters } from '@/lib/rendering/main/types';
+import { OutputFormat, RenderParameters } from '@/lib/rendering/main/types';
 import { DatabaseConnectionResult, useDB } from '@/lib/storage/useDB';
 import { use, useState } from 'react';
 
@@ -96,6 +96,7 @@ export interface SettingsParameters {
     saturation: Saturation;
     lutUrl: string;
     lutFactor: number;
+    outputFormat: OutputFormat;
 }
 
 export interface SettingsData {
@@ -120,6 +121,7 @@ const DEFAULT_SETTINGS: SettingsParameters = {
     saturation: Saturation.default,
     lutUrl: lutNameToUrl[DEFAULT_LUT_NAME],
     lutFactor: LutFactor.default,
+    outputFormat: 'image/png',
 };
 
 function createRenderParameters(
@@ -180,6 +182,7 @@ function createRenderParameters(
             lutUrl: settings.lutUrl,
             lutFactor: settings.lutFactor,
         },
+        outputFormat: settings.outputFormat,
     };
 }
 
