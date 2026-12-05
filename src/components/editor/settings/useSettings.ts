@@ -1,8 +1,9 @@
 import { Color, RenderMode } from '@/lib/common';
 import { DEFAULT_LUT_NAME, lutNameToUrl } from '@/lib/lutService';
-import { OutputFormat, RenderParameters } from '@/lib/rendering/main/types';
+import { ExportParameters } from '@/lib/rendering/main/imageExport';
+import { RenderParameters } from '@/lib/rendering/main/types';
 import { DatabaseConnectionResult, useDB } from '@/lib/storage/useDB';
-import { use, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 
 export const enum GrainFactor {
     min = 0.3,
@@ -80,7 +81,7 @@ export const DEFAULT_COLORS = {
     blue: { r: 0, g: 0, b: 255 },
 } as const;
 
-export interface SettingsParameters {
+export interface RenderSettings {
     grainFactor: GrainFactor;
     mode: RenderMode;
     grainSize: GrainSize;
@@ -96,16 +97,17 @@ export interface SettingsParameters {
     saturation: Saturation;
     lutUrl: string;
     lutFactor: number;
-    outputFormat: OutputFormat;
 }
 
 export interface SettingsData {
-    settingsParameters: SettingsParameters;
+    renderSettings: RenderSettings;
+    exportParameters: ExportParameters;
     renderParameters: RenderParameters;
-    update(patch: Partial<SettingsParameters>): void;
+    updateRenderSettings(patch: Partial<RenderSettings>): void;
+    updateExportParameters(patch: Partial<ExportParameters>): void;
 }
 
-const DEFAULT_SETTINGS: SettingsParameters = {
+const DEFAULT_RENDER_SETTINGS: RenderSettings = {
     grainFactor: GrainFactor.default,
     mode: 'grayscale',
     grainSize: GrainSize.default,
@@ -121,12 +123,13 @@ const DEFAULT_SETTINGS: SettingsParameters = {
     saturation: Saturation.default,
     lutUrl: lutNameToUrl[DEFAULT_LUT_NAME],
     lutFactor: LutFactor.default,
+};
+
+const DEFAULT_EXPORT_PARAMETERS: ExportParameters = {
     outputFormat: 'image/png',
 };
 
-function createRenderParameters(
-    settings: SettingsParameters,
-): RenderParameters {
+function createRenderParameters(settings: RenderSettings): RenderParameters {
     const blurRadius = Sharpness.max + Sharpness.min - settings.sharpness;
     const invertedSensitivity =
         Sensitivity.max + Sensitivity.min - settings.sensitivity;
@@ -182,28 +185,26 @@ function createRenderParameters(
             lutUrl: settings.lutUrl,
             lutFactor: settings.lutFactor,
         },
-        outputFormat: settings.outputFormat,
     };
 }
 
-let settingsPromise: Promise<SettingsParameters | null> | null = null;
+let settingsPromise: Promise<
+    [RenderSettings | null, ExportParameters | null]
+> | null = null;
 function getSettingsPromise(
     databaseConnectionResult: DatabaseConnectionResult,
 ) {
     if (!settingsPromise) {
-        settingsPromise = new Promise(async (resolve) => {
+        settingsPromise = new Promise((resolve) => {
             if (databaseConnectionResult.state === 'ready') {
-                try {
-                    const settingsFromDB = await databaseConnectionResult.load(
-                        'settings',
-                        'latest',
-                    );
-                    resolve(settingsFromDB);
-                } catch {
-                    resolve(null);
-                }
+                resolve(
+                    Promise.all([
+                        databaseConnectionResult.load('settings', 'render'),
+                        databaseConnectionResult.load('settings', 'export'),
+                    ]),
+                );
             } else {
-                resolve(null);
+                resolve([null, null]);
             }
         });
     }
@@ -212,21 +213,41 @@ function getSettingsPromise(
 
 export function useSettings(): SettingsData {
     const databaseConnectionResult = useDB();
-    const initialSettings = use(getSettingsPromise(databaseConnectionResult));
-    const [settingsParameters, setSettingsParameters] =
-        useState<SettingsParameters>({
-            ...DEFAULT_SETTINGS,
-            ...initialSettings,
-        });
-    const update = (patch: Partial<SettingsParameters>) => {
-        setSettingsParameters((current) => ({ ...current, ...patch }));
+    const [initialRenderSettings, initialExportParameters] = use(
+        getSettingsPromise(databaseConnectionResult),
+    );
+    const [renderSettings, setRenderSettings] = useState({
+        ...DEFAULT_RENDER_SETTINGS,
+        ...initialRenderSettings,
+    });
+    const [exportParameters, setExportParameters] = useState({
+        ...DEFAULT_EXPORT_PARAMETERS,
+        ...initialExportParameters,
+    });
+    const updateRenderSettings = (patch: Partial<RenderSettings>) => {
+        setRenderSettings((current) => ({ ...current, ...patch }));
+    };
+    const updateExportParameters = (patch: Partial<ExportParameters>) => {
+        setExportParameters((current) => ({ ...current, ...patch }));
     };
 
-    const renderParameters = createRenderParameters(settingsParameters);
+    useEffect(() => {
+        if (databaseConnectionResult.state === 'ready') {
+            databaseConnectionResult.persist(
+                'settings',
+                'export',
+                exportParameters,
+            );
+        }
+    }, [exportParameters]);
+
+    const renderParameters = createRenderParameters(renderSettings);
 
     return {
-        settingsParameters,
+        renderSettings,
+        exportParameters,
         renderParameters,
-        update,
+        updateRenderSettings,
+        updateExportParameters,
     };
 }

@@ -1,7 +1,5 @@
 import { Color, RenderMode } from '@/lib/common';
 
-export type OutputFormat = 'image/png' | 'image/jpeg';
-
 export interface Layer {
     id: number;
     contrast: number;
@@ -36,7 +34,6 @@ export interface RenderParameters {
     mode: RenderMode;
     grain: GrainRenderParameters;
     color: ColorRenderParameters;
-    outputFormat: OutputFormat;
 }
 
 export interface Tile {

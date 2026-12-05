@@ -1,13 +1,15 @@
-import { SettingsParameters } from '@/components/editor/settings/useSettings';
+import { RenderSettings } from '@/components/editor/settings/useSettings';
+import { ExportParameters } from '@/lib/rendering/main/imageExport';
+
 const DATABASE_NAME = 'emulsion-engine';
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 
 type Store = 'image' | 'lut' | 'settings';
 
 type Key<S extends Store> = S extends 'image'
     ? 'result' | 'original'
     : S extends 'settings'
-      ? 'latest'
+      ? 'render' | 'export'
       : string;
 type Value<S extends Store, K extends Key<S>> = S extends 'image'
     ? K extends 'result'
@@ -16,9 +18,11 @@ type Value<S extends Store, K extends Key<S>> = S extends 'image'
           ? File
           : never
     : S extends 'settings'
-      ? K extends 'latest'
-          ? SettingsParameters
-          : never
+      ? K extends 'render'
+          ? RenderSettings
+          : K extends 'export'
+            ? ExportParameters
+            : never
       : S extends 'lut'
         ? Blob
         : never;
