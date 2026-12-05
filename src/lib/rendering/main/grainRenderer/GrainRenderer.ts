@@ -1,5 +1,8 @@
 import { Color } from '@/lib/common';
-import { BaseRenderer } from '@/lib/rendering/main/baseRenderer/BaseRenderer';
+import {
+    BaseRenderer,
+    SourceImage,
+} from '@/lib/rendering/main/baseRenderer/BaseRenderer';
 import grainFragmentShader from '@/lib/rendering/main/grainRenderer/grain.frag';
 import {
     GrainRenderParameters,
@@ -40,8 +43,6 @@ export class GrainRenderer extends BaseRenderer {
     private blurRadiusUniformLocation: WebGLUniformLocation | null;
     private saturationUniformLocation: WebGLUniformLocation | null;
     private currentTileOffsetUniformLocation: WebGLUniformLocation | null;
-    private textureOverlapScaleUniformLocation: WebGLUniformLocation | null;
-    private textureOverlapOffsetUniformLocation: WebGLUniformLocation | null;
 
     static getSeed(params: GrainRenderParameters): Seed {
         const seed = [];
@@ -107,18 +108,10 @@ export class GrainRenderer extends BaseRenderer {
             this.program,
             'u_currentTileOffset',
         );
-        this.textureOverlapScaleUniformLocation = this.gl.getUniformLocation(
-            this.program,
-            'u_textureOverlapScale',
-        );
-        this.textureOverlapOffsetUniformLocation = this.gl.getUniformLocation(
-            this.program,
-            'u_textureOverlapOffset',
-        );
     }
 
     async render(
-        image: OffscreenCanvas | ImageBitmap,
+        image: SourceImage,
         params: GrainRenderParameters,
         seed: Seed,
         tile: Tile,
@@ -145,16 +138,6 @@ export class GrainRenderer extends BaseRenderer {
                 this.currentTileOffsetUniformLocation,
                 tile.offsetX / tile.width,
                 tile.offsetY / tile.height,
-            );
-            this.gl.uniform2f(
-                this.textureOverlapScaleUniformLocation,
-                tile.width / tile.widthOverlapped,
-                tile.height / tile.heightOverlapped,
-            );
-            this.gl.uniform2f(
-                this.textureOverlapOffsetUniformLocation,
-                tile.overlapLeft / tile.width,
-                tile.overlapTop / tile.height,
             );
 
             this.gl.uniform1f(
@@ -231,8 +214,8 @@ export class GrainRenderer extends BaseRenderer {
             for (let j = 0; j < spawnRate; j++) {
                 this.gl.uniform1ui(this.seedUniformLocation, seed[i][j]);
                 this.gl.drawArrays(this.gl.TRIANGLES, 0, 6);
+                await this.waitForGpu();
             }
-            await this.waitForGpu();
         }
     }
 

@@ -5,7 +5,9 @@ import {
     Contrast,
     DEFAULT_COLORS,
     GrainCount,
+    GrainFactor,
     GrainSize,
+    LutFactor,
     Saturation,
     Sensitivity,
     SettingsData,
@@ -41,6 +43,24 @@ export const Settings: React.FC<SettingsProps> = ({
                         Цвет
                     </Segments.Segment>
                 </Segments>
+            </SettingsGroup>
+            <SettingsGroup
+                legend="Смешать с оригиналом"
+                hint={
+                    <>
+                        <i className="font-semibold">Примечание:</i> выбранный
+                        LUT будет применен к изображению независимо от
+                        зернистости.
+                    </>
+                }
+            >
+                <Range
+                    max={GrainFactor.max}
+                    min={GrainFactor.min}
+                    step={GrainFactor.step}
+                    value={settingsParameters.grainFactor}
+                    onChange={(intensity) => update({ grainFactor: intensity })}
+                />
             </SettingsGroup>
             {settingsParameters.mode === 'color' && (
                 <>
@@ -89,9 +109,9 @@ export const Settings: React.FC<SettingsProps> = ({
                             id="lut-factor"
                             label="%"
                             className="mt-2"
-                            min={0}
-                            max={1}
-                            step={0.05}
+                            min={LutFactor.min}
+                            max={LutFactor.max}
+                            step={LutFactor.step}
                             value={settingsParameters.lutFactor}
                             onChange={(lutFactor) => update({ lutFactor })}
                         />

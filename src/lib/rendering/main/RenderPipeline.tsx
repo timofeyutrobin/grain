@@ -1,9 +1,10 @@
+import { SourceImage } from '@/lib/rendering/main/baseRenderer/BaseRenderer';
 import { ColorRenderer } from '@/lib/rendering/main/colorRenderer/ColorRenderer';
 import { GrainRenderer } from '@/lib/rendering/main/grainRenderer/GrainRenderer';
+import { GrayscaleRenderer } from '@/lib/rendering/main/grayscaleRenderer/GrayscaleRenderer';
+import { MixRenderer } from '@/lib/rendering/main/mixRenderer/MixRenderer';
 import { RenderParameters, Seed, Tile } from '@/lib/rendering/main/types';
 import { createFullScreenQuad } from '@/lib/rendering/renderingUtils';
-
-type SourceImage = OffscreenCanvas | ImageBitmap;
 
 const MAX_TILE_WIDTH = 2048;
 const MAX_TILE_HEIGHT = 2048;
@@ -19,6 +20,8 @@ export class RenderPipeline {
 
     private colorRenderer: ColorRenderer;
     private grainRenderer: GrainRenderer;
+    private grayscaleRenderer: GrayscaleRenderer;
+    private mixRenderer: MixRenderer;
 
     constructor(private readonly resultCanvas = new OffscreenCanvas(0, 0)) {
         const gl = this.tileCanvas.getContext('webgl2');
@@ -42,6 +45,8 @@ export class RenderPipeline {
 
         this.colorRenderer = new ColorRenderer(this.tileCanvas);
         this.grainRenderer = new GrainRenderer(this.tileCanvas);
+        this.grayscaleRenderer = new GrayscaleRenderer(this.tileCanvas);
+        this.mixRenderer = new MixRenderer(this.tileCanvas);
     }
 
     async render(
@@ -74,8 +79,8 @@ export class RenderPipeline {
     ): Promise<void> {
         for (const tile of this.tiles) {
             this.gl.clear(this.gl.COLOR_BUFFER_BIT);
-            this.setTileCanvasSize(tile.width, tile.height);
-            this.gl.viewport(0, 0, tile.width, tile.height);
+            this.setTileCanvasSize(tile.widthOverlapped, tile.heightOverlapped);
+            this.gl.viewport(0, 0, tile.widthOverlapped, tile.heightOverlapped);
 
             const tileImage = await createImageBitmap(
                 image,
@@ -90,7 +95,8 @@ export class RenderPipeline {
                 },
             );
 
-            let intermediateImage;
+            let originalLayer;
+            let grainLayer;
             try {
                 if (params.mode === 'color') {
                     await this.colorRenderer.render(
@@ -98,23 +104,36 @@ export class RenderPipeline {
                         lut,
                         params.color,
                     );
-                    intermediateImage = this.tileCanvas.transferToImageBitmap();
+                    originalLayer = this.tileCanvas.transferToImageBitmap();
                     await this.grainRenderer.render(
-                        intermediateImage,
+                        originalLayer,
                         params.grain,
                         seed,
                         tile,
                     );
+                    grainLayer = this.tileCanvas.transferToImageBitmap();
                 } else {
+                    await this.grayscaleRenderer.render(tileImage);
+                    originalLayer = this.tileCanvas.transferToImageBitmap();
                     await this.grainRenderer.render(
                         tileImage,
                         params.grain,
                         seed,
                         tile,
                     );
+                    grainLayer = this.tileCanvas.transferToImageBitmap();
                 }
+                this.setTileCanvasSize(tile.width, tile.height);
+                this.gl.viewport(0, 0, tile.width, tile.height);
+                await this.mixRenderer.render(
+                    originalLayer,
+                    grainLayer,
+                    params.grain.factor,
+                    tile,
+                );
             } finally {
-                intermediateImage?.close();
+                originalLayer?.close();
+                grainLayer?.close();
                 tileImage.close();
             }
 

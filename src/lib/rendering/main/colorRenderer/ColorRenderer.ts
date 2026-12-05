@@ -1,4 +1,7 @@
-import { BaseRenderer } from '@/lib/rendering/main/baseRenderer/BaseRenderer';
+import {
+    BaseRenderer,
+    SourceImage,
+} from '@/lib/rendering/main/baseRenderer/BaseRenderer';
 import colorFragmentShader from '@/lib/rendering/main/colorRenderer/color.frag';
 import { createLutTexture } from '@/lib/rendering/main/colorRenderer/lut';
 import { ColorRenderParameters } from '@/lib/rendering/main/types';
@@ -36,7 +39,7 @@ export class ColorRenderer extends BaseRenderer {
     }
 
     async render(
-        image: OffscreenCanvas | ImageBitmap,
+        image: SourceImage,
         lut: ImageBitmap,
         params: ColorRenderParameters,
     ): Promise<void> {

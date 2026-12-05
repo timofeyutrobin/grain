@@ -1,6 +1,8 @@
 import baseVertexShader from '@/lib/rendering/main/baseRenderer/base.vert';
 import { createProgram, createShader } from '@/lib/rendering/renderingUtils';
 
+export type SourceImage = OffscreenCanvas | ImageBitmap;
+
 export abstract class BaseRenderer {
     protected program: WebGLProgram;
     protected gl: WebGL2RenderingContext;
@@ -32,8 +34,5 @@ export abstract class BaseRenderer {
         gl.deleteShader(fragmentShader);
     }
 
-    abstract render(
-        image: OffscreenCanvas | ImageBitmap,
-        ...args: unknown[]
-    ): Promise<void>;
+    abstract render(image: SourceImage, ...args: unknown[]): Promise<void>;
 }
