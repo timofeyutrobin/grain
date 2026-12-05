@@ -11,6 +11,7 @@ export interface Layer {
 }
 
 export interface GrainRenderParameters {
+    factor: number;
     layers: Layer[];
     colorParameters?: {
         dye: {

@@ -4,6 +4,20 @@ import { RenderParameters } from '@/lib/rendering/main/types';
 import { DatabaseConnectionResult, useDB } from '@/lib/storage/useDB';
 import { use, useState } from 'react';
 
+export const enum GrainFactor {
+    min = 0.3,
+    max = 1,
+    step = 0.05,
+    default = 0.8,
+}
+
+export const enum LutFactor {
+    min = 0,
+    max = 1,
+    step = 0.05,
+    default = 0.5,
+}
+
 export const enum GrainSize {
     min = 1,
     max = 3,
@@ -67,6 +81,7 @@ export const DEFAULT_COLORS = {
 } as const;
 
 export interface SettingsParameters {
+    grainFactor: GrainFactor;
     mode: RenderMode;
     grainSize: GrainSize;
     grainCount: GrainCount;
@@ -90,6 +105,7 @@ export interface SettingsData {
 }
 
 const DEFAULT_SETTINGS: SettingsParameters = {
+    grainFactor: GrainFactor.default,
     mode: 'grayscale',
     grainSize: GrainSize.default,
     grainCount: GrainCount.default,
@@ -103,7 +119,7 @@ const DEFAULT_SETTINGS: SettingsParameters = {
     tint: Tint.default,
     saturation: Saturation.default,
     lutUrl: lutNameToUrl[DEFAULT_LUT_NAME],
-    lutFactor: 0.5,
+    lutFactor: LutFactor.default,
 };
 
 function createRenderParameters(
@@ -116,6 +132,7 @@ function createRenderParameters(
     return {
         mode: settings.mode,
         grain: {
+            factor: settings.grainFactor,
             layers: [
                 {
                     id: 0,
