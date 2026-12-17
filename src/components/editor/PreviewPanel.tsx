@@ -9,6 +9,7 @@ import {
 } from '@/lib/rendering/graphRenderer/graphColors';
 import { GraphRenderParameters } from '@/lib/rendering/graphRenderer/GraphRenderer';
 import { Layer, RenderParameters } from '@/lib/rendering/main/types';
+import { useTranslation } from '@/lib/i18n';
 import classNames from 'classnames';
 import Image from 'next/image';
 import React from 'react';
@@ -29,6 +30,7 @@ export const PreviewPanel: React.FC<PropsWithClassName<PreviewPanelProps>> = ({
     toggleOpen,
     isOpenButtonHidden,
 }) => {
+    const { t } = useTranslation();
     let graphRenderParameters: GraphRenderParameters | null = null;
 
     if (renderParameters) {
@@ -68,6 +70,9 @@ export const PreviewPanel: React.FC<PropsWithClassName<PreviewPanelProps>> = ({
                         px-2 border-l border-t border-b border-r-0 border-zinc-200 rounded-l-md
                         bg-zinc-800 text-inherit text-lg font-bold
                     "
+                    aria-label={
+                        open ? t('preview.closePanel') : t('preview.openPanel')
+                    }
                     onClick={toggleOpen}
                 >
                     {open ? '>' : '<'}
@@ -75,8 +80,8 @@ export const PreviewPanel: React.FC<PropsWithClassName<PreviewPanelProps>> = ({
             )}
             <section className="self-center w-full max-w-96 my-4 px-4 overflow-y-scroll space-y-4">
                 <SettingsGroup
-                    legend="Микроскоп"
-                    hint="Показывает структуру зерна под большим увеличением"
+                    legend={t('preview.microscope')}
+                    hint={t('preview.microscopeHint')}
                 >
                     <div className="flex w-full h-full">
                         <Microscope
@@ -88,7 +93,9 @@ export const PreviewPanel: React.FC<PropsWithClassName<PreviewPanelProps>> = ({
                         />
                     </div>
                 </SettingsGroup>
-                <SettingsGroup legend="Распределение вероятностей">
+                <SettingsGroup
+                    legend={t('preview.probabilityDistribution')}
+                >
                     <div className="relative w-full h-[45px]">
                         <Image
                             fill
@@ -96,12 +103,12 @@ export const PreviewPanel: React.FC<PropsWithClassName<PreviewPanelProps>> = ({
                             loading="eager"
                             className="mx-auto"
                             src="/images/formula.svg"
-                            alt="probability formula"
+                            alt={t('formula.alt')}
                         />
                     </div>
                     <i className="block text-sm mt-2 mb-4 md:text-sm not-italic">
-                        a — контраст
-                        <br />b — обратная чувствительность
+                        a — {t('preview.contrast')}
+                        <br />b — {t('preview.inverseSensitivity')}
                     </i>
                     <section className="flex w-full h-full">
                         <Graph
@@ -114,9 +121,11 @@ export const PreviewPanel: React.FC<PropsWithClassName<PreviewPanelProps>> = ({
                     {renderParameters && graphRenderParameters && (
                         <section className="mt-8 mb-2">
                             <header className="flex justify-between items-baseline mb-2 pb-2 border-b-1 border-zinc-500">
-                                <h2 className="font-semibold">Слои эмульсии</h2>
+                                <h2 className="font-semibold">
+                                    {t('preview.emulsionLayers')}
+                                </h2>
                                 <i className="text-sm text-zinc-300 not-italic">
-                                    Размер зерна
+                                    {t('preview.grainSize')}
                                 </i>
                             </header>
                             {renderParameters.grain.colorParameters ? (
@@ -158,7 +167,7 @@ export const PreviewPanel: React.FC<PropsWithClassName<PreviewPanelProps>> = ({
             </section>
             <footer className="md:hidden max-w-96 w-full mt-auto p-4">
                 <Button secondary small className="w-full" onClick={toggleOpen}>
-                    Закрыть
+                    {t('preview.close')}
                 </Button>
             </footer>
         </aside>
@@ -210,6 +219,7 @@ const Layers: React.FC<LayersProps> = ({
     avgInvertedSensitivity,
     channel,
 }) => {
+    const { t } = useTranslation();
     const style = {
         r: 'border-red-700/50',
         g: 'border-green-700/50',
@@ -227,7 +237,9 @@ const Layers: React.FC<LayersProps> = ({
                     color={getColorForLayer(index)}
                 />
             ))}
-            <p className="mt-2 text-sm text-zinc-300">Среднее:</p>
+            <p className="mt-2 text-sm text-zinc-300">
+                {t('preview.mean')}
+            </p>
             <LayerParameters
                 contrast={avgContrast}
                 invertedSensitivity={avgInvertedSensitivity}

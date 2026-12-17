@@ -1,11 +1,14 @@
 import { Button } from '@/components/button/Button';
+import { LanguageSelector } from '@/components/LanguageSelector';
 import welcomeTourStateAtom, {
     WelcomeIntroState,
 } from '@/lib/intro/storage/welcomeIntroStateAtom';
+import { useTranslation } from '@/lib/i18n';
 import { useAtom } from 'jotai';
 import { useEffect, useRef } from 'react';
 
 export const Greeting: React.FC = () => {
+    const { t } = useTranslation();
     const [welcomeIntroState, setWelcomeIntroState] =
         useAtom(welcomeTourStateAtom);
     const dialogRef = useRef<HTMLDialogElement>(null);
@@ -45,21 +48,14 @@ export const Greeting: React.FC = () => {
         >
             <div className="flex w-full h-full">
                 <article className="mt-auto w-full text-sm space-y-1.5 md:m-auto md:mt-64 md:max-w-2xl py-6 px-8 md:border md:border-zinc-200 bg-zinc-800 text-zinc-50 md:text-base">
-                    <p>Привет!</p>
+                    <LanguageSelector />
+                    <p>{t('greeting.hello')}</p>
                     <p>
-                        Добро пожаловать в{' '}
+                        {t('greeting.welcomePrefix')}{' '}
                         <i className="font-semibold">emulsion engine</i>
                     </p>
-                    <p>
-                        С помощью этого приложения я хочу показать принцип
-                        работы фотоэмульсии, а также предоставить инструмент для
-                        превращения любой вашей фотографии в виртуальную
-                        фотопленку.
-                    </p>
-                    <p>
-                        Посмотрите обучающую презентацию, чтобы понять, что
-                        здесь происходит!
-                    </p>
+                    <p>{t('greeting.description')}</p>
+                    <p>{t('greeting.watchIntro')}</p>
                     <footer className="mt-6 flex space-x-4">
                         <Button
                             small
@@ -69,7 +65,7 @@ export const Greeting: React.FC = () => {
                                 );
                             }}
                         >
-                            Начать
+                            {t('greeting.start')}
                         </Button>
                         <Button
                             small
@@ -80,7 +76,7 @@ export const Greeting: React.FC = () => {
                                 );
                             }}
                         >
-                            Пропустить
+                            {t('greeting.skip')}
                         </Button>
                     </footer>
                 </article>

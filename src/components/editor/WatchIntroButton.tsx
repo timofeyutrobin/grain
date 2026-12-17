@@ -2,6 +2,7 @@ import { PropsWithClassName } from '@/lib/common';
 import welcomeIntroStateAtom, {
     WelcomeIntroState,
 } from '@/lib/intro/storage/welcomeIntroStateAtom';
+import { useTranslation } from '@/lib/i18n';
 import classNames from 'classnames';
 import { useAtom } from 'jotai';
 
@@ -12,11 +13,12 @@ interface WatchIntroButtonProps {
 export const WatchIntroButton: React.FC<
     PropsWithClassName<WatchIntroButtonProps>
 > = ({ className, disabled }) => {
+    const { t } = useTranslation();
     const [_, setWelcomeIntroState] = useAtom(welcomeIntroStateAtom);
 
     return (
         <button
-            title="Watch the intro"
+            title={t('introButton.title')}
             disabled={disabled}
             className={classNames(
                 'w-7',

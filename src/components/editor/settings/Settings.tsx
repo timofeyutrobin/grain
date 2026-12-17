@@ -16,6 +16,7 @@ import {
     Tint,
 } from '@/components/editor/settings/useSettings';
 import { Range } from '@/components/range/Range';
+import { useTranslation } from '@/lib/i18n';
 import { lutNameToUrl } from '@/lib/lutService';
 import React from 'react';
 
@@ -31,33 +32,34 @@ export const Settings: React.FC<SettingsProps> = ({
         updateExportParameters,
     },
 }) => {
+    const { t } = useTranslation();
+
     return (
         <>
-            <SettingsGroup legend="Цвет">
-                <Segments name="Цвет">
+            <SettingsGroup legend={t('settings.color')}>
+                <Segments name={t('settings.color')}>
                     <Segments.Segment
                         onClick={() =>
                             updateRenderSettings({ mode: 'grayscale' })
                         }
                         isSelected={renderSettings.mode === 'grayscale'}
                     >
-                        Ч/Б
+                        {t('settings.blackAndWhite')}
                     </Segments.Segment>
                     <Segments.Segment
                         onClick={() => updateRenderSettings({ mode: 'color' })}
                         isSelected={renderSettings.mode === 'color'}
                     >
-                        Цвет
+                        {t('settings.colorMode')}
                     </Segments.Segment>
                 </Segments>
             </SettingsGroup>
             <SettingsGroup
-                legend="Смешать с оригиналом"
+                legend={t('settings.mixWithOriginal')}
                 hint={
                     <>
-                        <i className="font-semibold">Примечание:</i> выбранный
-                        LUT будет применен к изображению независимо от
-                        зернистости.
+                        <i className="font-semibold">{t('settings.note')}</i>{' '}
+                        {t('settings.lutMixHint')}
                     </>
                 }
             >
@@ -73,10 +75,10 @@ export const Settings: React.FC<SettingsProps> = ({
             </SettingsGroup>
             {renderSettings.mode === 'color' && (
                 <>
-                    <SettingsGroup legend="Баланс белого">
+                    <SettingsGroup legend={t('settings.whiteBalance')}>
                         <Range
                             id="temperature"
-                            label="Temperature"
+                            label={t('settings.temperature')}
                             max={Temperature.max}
                             min={Temperature.min}
                             step={Temperature.step}
@@ -88,7 +90,7 @@ export const Settings: React.FC<SettingsProps> = ({
                         <Range
                             className="mt-4"
                             id="tint"
-                            label="Tint"
+                            label={t('settings.tint')}
                             max={Tint.max}
                             min={Tint.min}
                             step={Tint.step}
@@ -96,12 +98,12 @@ export const Settings: React.FC<SettingsProps> = ({
                             onChange={(tint) => updateRenderSettings({ tint })}
                         />
                     </SettingsGroup>
-                    <SettingsGroup legend="LUT">
+                    <SettingsGroup legend={t('settings.lut')}>
                         <label
                             className="text-sm font-semibold"
                             htmlFor="lut-selector"
                         >
-                            Выбрать:
+                            {t('settings.choose')}
                         </label>
                         <select
                             id="lut-selector"
@@ -131,7 +133,7 @@ export const Settings: React.FC<SettingsProps> = ({
                             }
                         />
                         <p className="mt-8 text-xs text-zinc-400">
-                            LUT credit:{' '}
+                            {t('settings.lutCredit')}{' '}
                             <a
                                 href="https://gmic.eu/color_presets/negative_color_sample_6.html"
                                 target="_blank"
@@ -143,24 +145,16 @@ export const Settings: React.FC<SettingsProps> = ({
                         </p>
                     </SettingsGroup>
                     <SettingsGroup
-                        legend="Цвет красителя"
+                        legend={t('settings.dyeColor')}
                         hint={
                             <>
-                                <p>
-                                    {
-                                        'Выберите цвет красителя для каждого канала.'
-                                    }
-                                </p>
-                                <p>
-                                    {
-                                        'Выбранные цвета будут использоваться для окраски зерна.'
-                                    }
-                                </p>
+                                <p>{t('settings.dyeHintChoose')}</p>
+                                <p>{t('settings.dyeHintUse')}</p>
                             </>
                         }
                     >
                         <ColorPicker
-                            title="Красный канал"
+                            title={t('settings.redChannel')}
                             value={renderSettings.redDyeColor}
                             onChange={(redDyeColor) =>
                                 updateRenderSettings({ redDyeColor })
@@ -168,7 +162,7 @@ export const Settings: React.FC<SettingsProps> = ({
                             defaultColor={DEFAULT_COLORS.red}
                         />
                         <ColorPicker
-                            title="Зеленый канал"
+                            title={t('settings.greenChannel')}
                             value={renderSettings.greenDyeColor}
                             onChange={(greenDyeColor) =>
                                 updateRenderSettings({ greenDyeColor })
@@ -177,7 +171,7 @@ export const Settings: React.FC<SettingsProps> = ({
                         />
 
                         <ColorPicker
-                            title="Синий канал"
+                            title={t('settings.blueChannel')}
                             value={renderSettings.blueDyeColor}
                             onChange={(blueDyeColor) =>
                                 updateRenderSettings({ blueDyeColor })
@@ -187,7 +181,7 @@ export const Settings: React.FC<SettingsProps> = ({
                         <Range
                             className="mt-4"
                             id="saturation"
-                            label="Насыщенность"
+                            label={t('settings.saturation')}
                             min={Saturation.min}
                             max={Saturation.max}
                             step={Saturation.step}
@@ -199,7 +193,7 @@ export const Settings: React.FC<SettingsProps> = ({
                     </SettingsGroup>
                 </>
             )}
-            <SettingsGroup legend="Контраст">
+            <SettingsGroup legend={t('settings.contrast')}>
                 <Range
                     max={Contrast.max}
                     min={Contrast.min}
@@ -208,7 +202,7 @@ export const Settings: React.FC<SettingsProps> = ({
                     onChange={(contrast) => updateRenderSettings({ contrast })}
                 />
             </SettingsGroup>
-            <SettingsGroup legend="Светочувствительность">
+            <SettingsGroup legend={t('settings.sensitivity')}>
                 <Range
                     max={Sensitivity.max}
                     min={Sensitivity.min}
@@ -219,7 +213,7 @@ export const Settings: React.FC<SettingsProps> = ({
                     }
                 />
             </SettingsGroup>
-            <SettingsGroup legend="Размер зерна">
+            <SettingsGroup legend={t('settings.grainSize')}>
                 <Range
                     max={GrainSize.max}
                     min={GrainSize.min}
@@ -230,7 +224,7 @@ export const Settings: React.FC<SettingsProps> = ({
                     }
                 />
             </SettingsGroup>
-            <SettingsGroup legend="Плотность зерна">
+            <SettingsGroup legend={t('settings.grainDensity')}>
                 <Range
                     max={GrainCount.max}
                     min={GrainCount.min}
@@ -241,7 +235,7 @@ export const Settings: React.FC<SettingsProps> = ({
                     }
                 />
             </SettingsGroup>
-            <SettingsGroup legend="Резкость">
+            <SettingsGroup legend={t('settings.sharpness')}>
                 <Range
                     max={Sharpness.max}
                     min={Sharpness.min}
@@ -252,8 +246,8 @@ export const Settings: React.FC<SettingsProps> = ({
                     }
                 />
             </SettingsGroup>
-            <SettingsGroup legend="Формат файла">
-                <Segments name="Формат файла">
+            <SettingsGroup legend={t('settings.fileFormat')}>
+                <Segments name={t('settings.fileFormat')}>
                     <Segments.Segment
                         onClick={() =>
                             updateExportParameters({

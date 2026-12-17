@@ -1,4 +1,5 @@
 import { Color } from '@/lib/common';
+import { useTranslation } from '@/lib/i18n';
 import { colord } from 'colord';
 
 interface ColorPickerProps {
@@ -14,13 +15,15 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
     defaultColor,
     onChange,
 }) => {
+    const { t } = useTranslation();
+
     return (
         <div className="p-2 flex align-middle cursor-pointer hover:bg-zinc-600 transition-colors">
             <label htmlFor="red-color" className="cursor-pointer">
                 {title}
             </label>
             <button
-                title="Restore default"
+                title={t('colorPicker.restoreDefault')}
                 className="ml-auto mr-1 text-xs text-stone-200 underline cursor-pointer"
                 onClick={() => onChange(defaultColor)}
             >

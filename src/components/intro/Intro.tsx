@@ -2,6 +2,7 @@ import { Button } from '@/components/button/Button';
 import { Card } from '@/components/intro/components/Card';
 import { Scene } from '@/components/intro/components/Scene';
 import { clamp, PropsWithClassName } from '@/lib/common';
+import { useTranslation } from '@/lib/i18n';
 import welcomeIntroStateAtom, {
     WelcomeIntroState,
 } from '@/lib/intro/storage/welcomeIntroStateAtom';
@@ -11,155 +12,84 @@ import { useAtom } from 'jotai';
 import Image from 'next/image';
 import { Suspense, useState } from 'react';
 
-// cspell:disable
-const text = [
-    {
-        title: 'Зерно',
-        paragraph: (
-            <p>
-                Перед вами кристалл галогенида серебра. Именно его мы называем
-                "зерно". Это главный строительный кирпичик любой фотопленки.
-                Каждое зёрнышко — уникально, но есть кое-что, что их всех
-                объединяет — они обладают чувствительностью к свету.
-            </p>
-        ),
-        buttonText: null,
-    },
-    {
-        title: 'Фотоэмульсия',
-        paragraph: (
-            <p>
-                Фотоэмульсия — это светочувствительный слой любой фотопленки.
-                Она состоит из множества кристаллов, которые плавают в ней,
-                подобно взвеси. Но что же происходит, когда свет попадает на это
-                облако зерна? Давайте узнаем!
-            </p>
-        ),
-        buttonText: 'Зажечь свет',
-    },
-    {
-        title: 'Экспозиция',
-        paragraph: (
-            <>
-                <p>
-                    Благодаря устройству камеры и объектива, на пленку
-                    проецируется изображение.
-                </p>
-                <p>
-                    Изображение — это поток фотонов, меняющий свою интенсивность
-                    в зависимости от яркости объекта, который вы снимаете.
-                </p>
-                <p>
-                    Как только затвор камеры открывается, свет заливает собой
-                    поверхность пленки. Кристаллы, которые получили много света,
-                    активируются. Затем, в процессе проявки, эти кристаллы
-                    превращаются в металлическое серебро и чернеют. А те,
-                    которые остались в тени, смываются в процессе обработки
-                    пленки.
-                </p>
-            </>
-        ),
-        buttonText: 'Активировать зерна',
-    },
-    {
-        title: 'Вероятность',
-        paragraph: (
-            <>
-                <p>
-                    Когда свет попадает на зернышко, оно может либо
-                    активироваться, либо остаться в исходном состоянии. Мы можем
-                    представить, что это случайное событие. Чем больше света
-                    попало на зернышко, тем выше вероятность, что оно
-                    активируется и станет частью изображения.
-                </p>
-                <p>
-                    В emulsion engine я использовал следующую формулу
-                    распределения вероятности для каждого зернышка:
-                </p>
-                <p className="md:flex md:items-center md:justify-around">
-                    <Image
-                        src="/images/formula.svg"
-                        alt="probability formula"
-                        width={300}
-                        height={55}
-                    />
-                    <span className="block text-sm mt-2 md:text-lg">
-                        a — контраст
-                        <br />b — обратная чувствительность
-                    </span>
-                </p>
-            </>
-        ),
-        buttonText: null,
-    },
-    {
-        title: 'Изображение',
-        paragraph: (
-            <>
-                <p>
-                    Перед вами целый пленочный кадр, состоящий из миллионов
-                    зерен. В светлых участках изображения находится больше
-                    зерна, плотность его расположения выше. А в тенях зерна
-                    почти нет — там изображение остается прозрачным. Из-за
-                    разной плотности зерна и формируется целая фотография.
-                </p>
-                <p>
-                    Мы имеем дело с законом больших чисел для вероятности. Из-за
-                    распределения вероятностей для единственного зернышка,
-                    меняется характер всего изображения.
-                </p>
-            </>
-        ),
-        buttonText: null,
-    },
-    {
-        title: 'Цвет',
-        paragraph: (
-            <p>
-                В цветной фотопленке целых три слоя эмульсии вместо одного.
-                Каждый из них имеет чувствительность только к своему базовому
-                цвету — красному, зеленому и синему. В итоге, накладываясь друг
-                на друга, эти слои формируют полноценное цветное изображение.
-            </p>
-        ),
-        buttonText: 'Наложить слои',
-    },
-    {
-        title: 'Цвет',
-        paragraph: (
-            <p>
-                В реальной жизни цвета на пленке инвертированы. Вместо красного,
-                синего и зеленого, вы увидите циан, желтый и пурпурный. А вместо
-                светлых участков, увидите темные. В этой цифровой симуляции
-                сразу рождается оригинальный цвет в формате RGB.
-            </p>
-        ),
-        buttonText: 'Далее',
-    },
-    {
-        title: 'Попробуй сам',
-        paragraph: (
-            <>
-                <p>
-                    Спасибо за просмотр вступления! Теперь вы можете перейти в
-                    редактор, загрузить свою собственную фотографию и превратить
-                    её в цифровую эмульсию.
-                </p>
-                <p>
-                    Emsulsion engine не обрабатывает изображение, он создаёт его
-                    заново. Зерна рождаются, согласно распределению
-                    вероятностей. Качество полученного результата напрямую
-                    зависит от качестве исходной фотографии. Экспериментируйте!
-                </p>
-            </>
-        ),
-        buttonText: 'К делу!',
-    },
-] as const;
-// cspell:enable
-
 export const Intro: React.FC<PropsWithClassName> = ({ className }) => {
+    const { t } = useTranslation();
     const [_, setWelcomeIntroState] = useAtom(welcomeIntroStateAtom);
+    const text = [
+        {
+            title: t('intro.grain.title'),
+            paragraph: <p>{t('intro.grain.paragraph')}</p>,
+            buttonText: null,
+        },
+        {
+            title: t('intro.emulsion.title'),
+            paragraph: <p>{t('intro.emulsion.paragraph')}</p>,
+            buttonText: t('intro.emulsion.button'),
+        },
+        {
+            title: t('intro.exposure.title'),
+            paragraph: (
+                <>
+                    <p>{t('intro.exposure.paragraph1')}</p>
+                    <p>{t('intro.exposure.paragraph2')}</p>
+                    <p>{t('intro.exposure.paragraph3')}</p>
+                </>
+            ),
+            buttonText: t('intro.exposure.button'),
+        },
+        {
+            title: t('intro.probability.title'),
+            paragraph: (
+                <>
+                    <p>{t('intro.probability.paragraph')}</p>
+                    <p>{t('intro.probability.formula')}</p>
+                    <p className="md:flex md:items-center md:justify-around">
+                        <Image
+                            src="/images/formula.svg"
+                            alt={t('formula.alt')}
+                            width={300}
+                            height={55}
+                        />
+                        <span className="block text-sm mt-2 md:text-lg">
+                            a — {t('preview.contrast')}
+                            <br />b — {t('preview.inverseSensitivity')}
+                        </span>
+                    </p>
+                </>
+            ),
+            buttonText: null,
+        },
+        {
+            title: t('intro.image.title'),
+            paragraph: (
+                <>
+                    <p>{t('intro.image.paragraph1')}</p>
+                    <p>{t('intro.image.paragraph2')}</p>
+                </>
+            ),
+            buttonText: null,
+        },
+        {
+            title: t('intro.color.title'),
+            paragraph: <p>{t('intro.color.paragraph')}</p>,
+            buttonText: t('intro.color.button'),
+        },
+        {
+            title: t('intro.color.title'),
+            paragraph: <p>{t('intro.colorInversion.paragraph')}</p>,
+            buttonText: t('intro.next'),
+        },
+        {
+            title: t('intro.try.title'),
+            paragraph: (
+                <>
+                    <p>{t('intro.try.thanks')}</p>
+                    <p>{t('intro.try.description')}</p>
+                </>
+            ),
+            buttonText: t('intro.try.button'),
+        },
+    ] as const;
     const stepsCount = text.length;
     const [currentStep, setCurrentStep] = useState(0);
 
@@ -213,7 +143,7 @@ export const Intro: React.FC<PropsWithClassName> = ({ className }) => {
                                 )
                             }
                         >
-                            Назад
+                            {t('intro.back')}
                         </Button>
                     )}
                     <Button
@@ -232,7 +162,7 @@ export const Intro: React.FC<PropsWithClassName> = ({ className }) => {
                             );
                         }}
                     >
-                        {text[currentStep].buttonText ?? 'Далее'}
+                        {text[currentStep].buttonText ?? t('intro.next')}
                     </Button>
                 </footer>
             </Card>

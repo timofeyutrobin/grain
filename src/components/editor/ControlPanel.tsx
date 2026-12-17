@@ -1,9 +1,11 @@
 import { Button } from '@/components/button/Button';
+import { LanguageSelector } from '@/components/LanguageSelector';
 import { Logo } from '@/components/editor/Logo';
 import { Settings } from '@/components/editor/settings/Settings';
 import { SettingsGroup } from '@/components/editor/settings/SettingsGroup';
 import { SettingsData } from '@/components/editor/settings/useSettings';
 import { PropsWithClassName } from '@/lib/common';
+import { useTranslation } from '@/lib/i18n';
 import classNames from 'classnames';
 import { ReactNode } from 'react';
 
@@ -25,6 +27,8 @@ export const ControlPanel: React.FC<PropsWithClassName<ControlPanelProps>> = ({
     fileInputLabel,
     downloadButton,
 }) => {
+    const { t } = useTranslation();
+
     return (
         <aside
             className={classNames(
@@ -36,8 +40,12 @@ export const ControlPanel: React.FC<PropsWithClassName<ControlPanelProps>> = ({
                 introButtonDisabled={disabled}
                 className="hidden md:flex w-full px-4 pt-4"
             />
+            <LanguageSelector />
             <section className="w-full max-w-96 my-4 pl-4 pr-9 md:pr-4 overflow-y-scroll space-y-4">
-                <SettingsGroup className="hidden md:block" legend="Файл">
+                <SettingsGroup
+                    className="hidden md:block"
+                    legend={t('panel.file')}
+                >
                     {fileInputLabel}
                 </SettingsGroup>
                 <Settings settings={settings} />
@@ -53,7 +61,7 @@ export const ControlPanel: React.FC<PropsWithClassName<ControlPanelProps>> = ({
                         className="md:hidden w-full"
                         onClick={onClose}
                     >
-                        Закрыть
+                        {t('panel.close')}
                     </Button>
                     <Button
                         small
@@ -61,7 +69,7 @@ export const ControlPanel: React.FC<PropsWithClassName<ControlPanelProps>> = ({
                         onClick={onDevelop}
                         disabled={disabled}
                     >
-                        Проявить
+                        {t('panel.develop')}
                     </Button>
                 </div>
             </footer>
