@@ -1,9 +1,9 @@
 import { Button } from '@/components/button/Button';
-import { LanguageSelector } from '@/components/LanguageSelector';
 import { Logo } from '@/components/editor/Logo';
 import { Settings } from '@/components/editor/settings/Settings';
 import { SettingsGroup } from '@/components/editor/settings/SettingsGroup';
 import { SettingsData } from '@/components/editor/settings/useSettings';
+import { LanguageSelector } from '@/components/LanguageSelector';
 import { PropsWithClassName } from '@/lib/common';
 import { useTranslation } from '@/lib/i18n';
 import classNames from 'classnames';
@@ -16,6 +16,7 @@ interface ControlPanelProps {
     fileInputLabel: ReactNode;
     downloadButton: ReactNode;
     disabled?: boolean;
+    introButtonDisabled?: boolean;
 }
 
 export const ControlPanel: React.FC<PropsWithClassName<ControlPanelProps>> = ({
@@ -26,6 +27,7 @@ export const ControlPanel: React.FC<PropsWithClassName<ControlPanelProps>> = ({
     onClose,
     fileInputLabel,
     downloadButton,
+    introButtonDisabled,
 }) => {
     const { t } = useTranslation();
 
@@ -37,7 +39,7 @@ export const ControlPanel: React.FC<PropsWithClassName<ControlPanelProps>> = ({
             )}
         >
             <Logo
-                introButtonDisabled={disabled}
+                introButtonDisabled={introButtonDisabled}
                 className="hidden md:flex w-full px-4 pt-4"
             />
             <LanguageSelector />

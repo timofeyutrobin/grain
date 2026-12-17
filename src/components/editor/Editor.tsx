@@ -376,6 +376,7 @@ function Editor() {
                 onDevelop={handleDevelop}
                 onClose={() => setControlPanelOpen(false)}
                 disabled={isControlsDisabled || !isFileReady}
+                introButtonDisabled={isControlsDisabled}
                 downloadButton={downloadButton}
             />
             <PreviewPanel
