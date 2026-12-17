@@ -1,7 +1,6 @@
 {
     "name": "Emulsion Engine",
     "short_name": "Emulsion",
-    "description": "An interactive editor for exploring photographic film grain and emulsion.",
     "categories": ["photo"],
     "start_url": "/",
     "scope": "/",

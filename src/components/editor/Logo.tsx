@@ -1,5 +1,6 @@
 import { WatchIntroButton } from '@/components/editor/WatchIntroButton';
 import { PropsWithClassName } from '@/lib/common';
+import { useTranslation } from '@/lib/i18n';
 import classNames from 'classnames';
 import Image from 'next/image';
 
@@ -11,6 +12,8 @@ export const Logo: React.FC<PropsWithClassName<LogoProps>> = ({
     className,
     introButtonDisabled,
 }) => {
+    const { t } = useTranslation();
+
     return (
         <div
             className={classNames(
@@ -29,7 +32,7 @@ export const Logo: React.FC<PropsWithClassName<LogoProps>> = ({
                     unoptimized
                 />
                 <i className="absolute -bottom-4 -right-3 p-1 bg-green-600/80 text-sm text-zinc-300 not-italic uppercase">
-                    Beta
+                    {t('logo.beta')}
                 </i>
             </div>
             <WatchIntroButton

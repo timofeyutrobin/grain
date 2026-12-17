@@ -1,5 +1,6 @@
 import { isError, PropsWithClassName } from '@/lib/common';
 import { getLut } from '@/lib/lutService';
+import { useTranslation } from '@/lib/i18n';
 import { RenderPipeline } from '@/lib/rendering/main/RenderPipeline';
 import { RenderParameters } from '@/lib/rendering/main/types';
 import { useDB } from '@/lib/storage/useDB';
@@ -39,6 +40,7 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
     image,
     renderParameters,
 }) => {
+    const { t } = useTranslation();
     const database = useDB();
     const [renderer, setRenderer] = useState<RenderPipeline | null>(null);
     const [scaledImage, setScaledImage] = useState<ImageBitmap | null>(null);
@@ -232,7 +234,7 @@ export const Microscope: React.FC<PropsWithClassName<MicroscopeProps>> = ({
             />
             {loadingDisplay && (
                 <div className="absolute top-2 left-2 pointer-events-none py-1 px-2 bg-zinc-900 shadow-md">
-                    Загрузка...
+                    {t('microscope.loading')}
                 </div>
             )}
         </div>

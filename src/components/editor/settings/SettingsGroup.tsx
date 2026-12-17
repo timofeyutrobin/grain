@@ -1,5 +1,6 @@
 import classNames from 'classnames';
 import { PropsWithChildren, ReactNode, useState } from 'react';
+import { useTranslation } from '@/lib/i18n';
 
 interface SettingsGroupProps {
     legend: string;
@@ -13,6 +14,8 @@ export const SettingsGroup: React.FC<PropsWithChildren<SettingsGroupProps>> = ({
     legend,
     hint,
 }) => {
+    const { t } = useTranslation();
+
     const [isShowed, setIsShowed] = useState(false);
 
     return (
@@ -30,7 +33,7 @@ export const SettingsGroup: React.FC<PropsWithChildren<SettingsGroupProps>> = ({
                         className="inline align-middle ml-2 text-xs text-stone-200 underline cursor-pointer"
                         onClick={() => setIsShowed((isShowed) => !isShowed)}
                     >
-                        {isShowed ? 'Скрыть' : 'Подробнее'}
+                        {isShowed ? t('settings.hide') : t('settings.more')}
                     </button>
                 )}
             </legend>

@@ -12,6 +12,7 @@ import { Intro } from '@/components/intro/Intro';
 import { Toaster } from '@/components/toast/Toaster';
 import { addToastAtom } from '@/components/toast/toasterAtom';
 import { isError, PREVIEW_SIZE } from '@/lib/common';
+import { useTranslation } from '@/lib/i18n';
 import welcomeIntroStateAtom, {
     WelcomeIntroState,
 } from '@/lib/intro/storage/welcomeIntroStateAtom';
@@ -27,6 +28,7 @@ import { SampleImage } from './SampleImage';
 const FILE_UPLOAD_INPUT_ID = 'upload';
 
 function Editor() {
+    const { t } = useTranslation();
     const databaseConnectionResult = useDB();
     const database =
         databaseConnectionResult.state === 'ready'
@@ -97,7 +99,7 @@ function Editor() {
                     if (isError(error)) {
                         addToast({ text: error.message });
                     } else {
-                        addToast({ text: 'Непредвиденная ошибка' });
+                        addToast({ text: t('error.unexpected') });
                     }
                     setLoading(false);
                     break;
@@ -109,7 +111,7 @@ function Editor() {
         return () => {
             renderWorker.removeEventListener('message', onMessage);
         };
-    }, [renderWorker, database]);
+    }, [renderWorker, database, t]);
 
     const setFile = async (file: File) => {
         const image = await createImageBitmap(file);
@@ -151,9 +153,9 @@ function Editor() {
             await setFile(file);
         } catch (error) {
             if (error instanceof Error && error.name === 'InvalidStateError') {
-                addToast({ text: 'Тип изображения не поддерживается' });
+                addToast({ text: t('error.unsupportedImage') });
             } else {
-                addToast({ text: 'Не удалось загрузить изображение' });
+                addToast({ text: t('error.imageLoadFailed') });
             }
         }
 
@@ -217,9 +219,9 @@ function Editor() {
                 })}
                 small
                 htmlFor={FILE_UPLOAD_INPUT_ID}
-                title="Upload Image"
+                title={t('action.openImage')}
             >
-                Открыть&nbsp;изображение
+                {t('action.openImage')}
             </ButtonLabel>
             {isFileReady && (
                 <Button
@@ -228,7 +230,7 @@ function Editor() {
                     })}
                     small
                     secondary
-                    title="Close"
+                    title={t('action.close')}
                     onClick={() => {
                         database?.delete('image', 'original');
                         setFileName(null);
@@ -257,7 +259,7 @@ function Editor() {
             className="block w-full text-center"
             href={downloadUrl}
         >
-            Скачать
+            {t('action.download')}
         </ButtonAnchor>
     );
 
@@ -312,7 +314,7 @@ function Editor() {
                                 database?.delete('settings', 'render');
                             }}
                         >
-                            Удалить
+                            {t('action.delete')}
                         </Button>
                     )}
                     <canvas
@@ -340,7 +342,7 @@ function Editor() {
                             className="w-full"
                             onClick={() => setControlPanelOpen(true)}
                         >
-                            Проявка
+                            {t('action.develop')}
                         </Button>
                         {fileInputLabel}
                     </div>
